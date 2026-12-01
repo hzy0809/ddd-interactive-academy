@@ -116,7 +116,7 @@ Paste this address into a Windows browser to open the built course directly.
 file://wsl.localhost/Ubuntu-24.04/home/hzy/book_learning/ddd/academy/index.html
 ```
 
-To move the course, copy the entire `ddd/academy/` directory. The HTML contains the application, fonts, lessons and 728 chapter source pages. The adjacent `book.pdf` supplies the original layouts and figures. Continue studying at the same address in the same browser to retain the same local progress record. The file address and the Vite address have separate records.
+To move the course, copy the entire `ddd/academy/` directory. The HTML contains the application, fonts, lessons and 728 chapter source pages. When the original PDF is supplied at build time, the adjacent `book.pdf` also provides the original layouts and figures. Continue studying at the same address in the same browser to retain the same local progress record. The file address and the Vite address have separate records.
 
 To run the development version in this workspace, use the following commands and open [the local course](http://127.0.0.1:5173/).
 
@@ -125,7 +125,7 @@ cd /home/hzy/book_learning
 npm run dev -- --port 5173 --strictPort
 ```
 
-Dependencies are installed in this workspace. On a fresh source checkout, install them with `npm ci`. To rebuild and exercise the production app in Chromium, run the following commands. The browser check uses Playwright’s Chromium binary, which is installed on this machine. The [visual launch guide](ddd/DDD-Academy-launch-guide.html) also opens the portable course.
+On a fresh checkout, install dependencies with `npm ci` and start the course with `npm run dev`. Both the server and the offline build read the tracked chapter data in `src/data/reader-book.json`. To run the full Chromium checks, attach the original PDF before building and install Playwright’s Chromium binary. The [visual launch guide](ddd/DDD-Academy-launch-guide.html) also opens the portable course.
 
 ```bash
 cd /home/hzy/book_learning

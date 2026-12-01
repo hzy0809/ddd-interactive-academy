@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto'
 import { readFileSync, readdirSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { parseArgs } from 'node:util'
-import { loadBook, workspace } from './academy-book.mjs'
+import { loadExtractedBook, workspace } from './academy-book.mjs'
 
 const method = [
   'Book pages are the chapter bodies in .cache/chapters, joined on manifest chapter, PDF page and printed label. Lesson input is the 26 English chapter JSON files. References to another chapter are reported separately.',
@@ -367,7 +367,7 @@ function loadAudit(lessonPath, omitWorkshops) {
   const manifestPath = resolve(workspace, '.cache/chapters/manifest.json')
   const manifestBytes = readFileSync(manifestPath, 'utf8')
   const manifest = JSON.parse(manifestBytes)
-  const book = loadBook()
+  const book = loadExtractedBook()
   const sections = manifest.sections.filter((item) => item.chapter_number)
   const lessonFilenames = readdirSync(lessonPath).filter((name) => /^\d+\.json$/.test(name)).sort()
   if (sections.length !== 26 || book.chapters.length !== 26 || lessonFilenames.length !== 26) {

@@ -15,7 +15,7 @@ import {
   Shuffle,
   X,
 } from 'lucide-react'
-import { chapterLink, pages, pdfLink, zeroPad, type Chapter, type OutlineEntry, type SourceBlock } from './book'
+import { chapterLink, hasOriginalPdf, pages, pdfLink, zeroPad, type Chapter, type OutlineEntry, type SourceBlock } from './book'
 import { useLanguage, type Language } from './language'
 import { LanguagePicker } from './LanguagePicker'
 import { getCourse } from './localizedCourse'
@@ -227,9 +227,11 @@ export function SourceDialog({
           {t(`Chapter ${ch.id}`, `第 ${ch.id} 章`)} <b>·</b> {t('Book p.', '原书第')} <strong>{p}</strong>
           {t('', ' 页')} <b>·</b> {t(`PDF ${page.pdf}`, `PDF 第 ${page.pdf} 页`)}
         </span>
-        <a href={pdfLink(p)} hrefLang="en" target="_blank" rel="noreferrer">
-          {t('Original PDF', '英文原版 PDF')} <ExternalLink size={13} />
-        </a>
+        {hasOriginalPdf ? (
+          <a href={pdfLink(p)} hrefLang="en" target="_blank" rel="noreferrer">
+            {t('Original PDF', '英文原版 PDF')} <ExternalLink size={13} />
+          </a>
+        ) : <small>{t('Original PDF not attached', '未附原版 PDF')}</small>}
       </div>
       <div className="source-view">
         <label>

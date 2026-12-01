@@ -6,7 +6,7 @@ __pycache__/
 .env
 .env.local
 
-# The textbook, extracted pages and built offline reader are local build inputs and outputs.
+# Keep the optional original PDF and the built offline course local.
 /ddd/*
 !/ddd/DDD-Academy-launch-guide.html
 !/ddd/DDD-Academy-editorial-review.html

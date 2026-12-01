@@ -1,8 +1,14 @@
-import { readFileSync } from 'node:fs'
+import { readFileSync, writeFileSync } from 'node:fs'
 import { resolve } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 
 export const workspace = fileURLToPath(new URL('../', import.meta.url))
+export const bookDataFile = resolve(workspace, 'src/data/reader-book.json')
+
+export function loadBook() {
+  return JSON.parse(readFileSync(bookDataFile, 'utf8'))
+}
+
 const cache = resolve(workspace, '.cache/chapters')
 const read = (name) => readFileSync(resolve(cache, name), 'utf8')
 const flatten = (value) =>
@@ -12,7 +18,7 @@ const flatten = (value) =>
     .replace(/‐/g, '-')
     .trim()
 
-export function loadBook() {
+export function loadExtractedBook() {
   const manifest = JSON.parse(read('manifest.json'))
   const contents = manifest.printed_toc.detailed.entries
   const titles = new Map()
@@ -72,4 +78,9 @@ export function loadBook() {
       }
     })
   return { parts, chapters, pages }
+}
+
+// Refresh the portable reader input after extracting a new copy of the source.
+if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {
+  writeFileSync(bookDataFile, JSON.stringify(loadExtractedBook(), null, 2) + '\n')
 }

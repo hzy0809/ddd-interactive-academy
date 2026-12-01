@@ -31,12 +31,13 @@ export interface Page {
   blocks: SourceBlock[]
 }
 export interface Book {
+  hasOriginalPdf: boolean
   parts: Part[]
   chapters: Chapter[]
   pages: Record<number, Page>
 }
 
-export const { parts, chapters, pages } = book
+export const { parts, chapters, pages, hasOriginalPdf } = book
 const files = import.meta.glob<Lesson>('./data/chapters/*.json', { import: 'default', eager: true })
 export const lessons = Object.fromEntries(
   Object.values(files).map((lesson) => [lesson.id, lesson]),
