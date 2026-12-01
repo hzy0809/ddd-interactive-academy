@@ -1,0 +1,243 @@
+{
+  "id": 16,
+  "subtitle": "Keep identity stable while behavior protects changing state",
+  "problem": {
+    "text": "An entity may change attributes throughout its life, so comparing its current values cannot reliably answer whether it is the same domain object. Public setters can also bypass rules governing changes.",
+    "p": 361
+  },
+  "solution": {
+    "text": "Give the entity an identity suitable for its context and expose meaningful operations. For a FlightBooking, Reschedule enforces a condition based on confirmation rather than letting callers assign DepartureDate directly.",
+    "p": 372
+  },
+  "tradeoff": {
+    "text": "Natural keys are meaningful but must remain suitable as identifiers. Generated GUIDs avoid coordinating a counter but are less human-readable. Datastore-generated IDs may not exist until persistence, which affects the object lifecycle.",
+    "p": 365
+  },
+  "sections": [
+    {
+      "title": "Selecting an identity",
+      "text": "The book uses ISBN as a natural key for Book. That fits an edition/format record; an authored library example that tracks individual physical copies needs a separate stable identifier for each copy, even when they share an ISBN. The chapter also contrasts counters, GUIDs, custom identifiers, and datastore generation.",
+      "p": 364
+    },
+    {
+      "title": "Delegate to values",
+      "text": "HolidayBooking uses a Stay value object for date-related behavior. The book intends Stay to validate date order and a three-night minimum. In printed Listing 16-6, the minimum check passes the LastNight property before assigning it, so the listing should not be assumed to implement that intention correctly.",
+      "p": 369
+    },
+    {
+      "title": "Guard transitions against the current state",
+      "text": "FlightBooking permits rescheduling while unconfirmed. Once confirmed, the same command is rejected. Test the same proposed departure before and after confirmation, then check that rejection preserves the confirmed departure.",
+      "p": 372
+    },
+    {
+      "title": "Protect the entity invariant",
+      "text": "The example Hotel must have at least one room. It rejects construction with no rooms. That is a condition for being a valid Hotel, while the booking rule applies when a particular state transition is requested.",
+      "p": 374
+    },
+    {
+      "title": "Encapsulate behavior",
+      "text": "A SoccerCupMatch exposes winner calculation rather than forcing each caller to interpret a score and the away-goals rule. A method expresses intent and provides a single place for the rule.",
+      "p": 375
+    },
+    {
+      "title": "Respect context and state",
+      "text": "Separate Customer models can carry the same CustomerId to correlate a person across contexts. Each context keeps the operations and state it needs, so changes to ordering can proceed without putting loyalty or payment behavior in the same object.",
+      "p": 379
+    }
+  ],
+  "takeaways": [
+    {
+      "text": "Test rescheduling before and after confirmation. The same operation has different legal outcomes.",
+      "p": 372
+    },
+    {
+      "text": "Use a shared identifier to relate context-specific customer models without assuming that their attributes and behaviors must be identical.",
+      "p": 379
+    }
+  ],
+  "diagram": {
+    "title": "Identity and behavior in separate examples",
+    "p": 364,
+    "nodes": [
+      {
+        "id": "context",
+        "label": "Identity in context",
+        "detail": "These are separate examples; choose identity and behavior for each context.",
+        "p": 364
+      },
+      {
+        "id": "book",
+        "label": "Book edition / format",
+        "detail": "The book uses ISBN as the Book identity. Multiple physical copies of that edition need distinct IDs if the context tracks each copy.",
+        "p": 364
+      },
+      {
+        "id": "isbn",
+        "label": "ISBN",
+        "detail": "An ISBN identifies a publication edition and format; it does not distinguish its individual physical copies.",
+        "p": 364
+      },
+      {
+        "id": "flight",
+        "label": "FlightBooking",
+        "detail": "The entity keeps its identity as its departure changes. Its Reschedule checks confirmation before updating.",
+        "p": 372
+      },
+      {
+        "id": "guard",
+        "label": "Confirmation guard",
+        "detail": "A confirmed FlightBooking rejects rescheduling and retains the existing departure.",
+        "p": 372
+      },
+      {
+        "id": "holiday",
+        "label": "HolidayBooking",
+        "detail": "This separate entity holds a Stay value object for its holiday dates.",
+        "p": 369
+      },
+      {
+        "id": "stay",
+        "label": "Stay",
+        "detail": "The book intends Stay to validate date order and minimum duration. Listing 16-6 passes LastNight before assigning that property; verify the implementation separately.",
+        "p": 370
+      }
+    ],
+    "edges": [
+      {
+        "from": "context",
+        "to": "book",
+        "label": "publication case"
+      },
+      {
+        "from": "book",
+        "to": "isbn",
+        "label": "identified by"
+      },
+      {
+        "from": "context",
+        "to": "flight",
+        "label": "flight case"
+      },
+      {
+        "from": "flight",
+        "to": "guard",
+        "label": "guards Reschedule"
+      },
+      {
+        "from": "context",
+        "to": "holiday",
+        "label": "holiday case"
+      },
+      {
+        "from": "holiday",
+        "to": "stay",
+        "label": "delegates date rules"
+      }
+    ]
+  },
+  "code": {
+    "title": "Guard a state transition",
+    "origin": "Chapter 16, Listing 16-7, p. 372. Shortened adaptation of FlightBooking.Reschedule. The before panel is authored.",
+    "before": {
+      "label": "Authored counterexample",
+      "code": "public void Reschedule(DateTime newDeparture)\n{\n    DepartureDate = newDeparture;\n}",
+      "p": 372
+    },
+    "after": {
+      "label": "Faithful shortened C# adaptation",
+      "code": "public void Reschedule(DateTime newDeparture)\n{\n    if (confirmed) throw new RescheduleRejected();\n    this.DepartureDate = newDeparture;\n}",
+      "p": 372
+    },
+    "annotations": [
+      {
+        "side": "before",
+        "line": 3,
+        "text": "Direct assignment ignores whether the booking was confirmed.",
+        "p": 372
+      },
+      {
+        "side": "after",
+        "line": 3,
+        "text": "A confirmed FlightBooking rejects rescheduling before the assignment, preserving its prior departure date.",
+        "p": 372
+      },
+      {
+        "side": "after",
+        "line": 4,
+        "text": "Otherwise the departure date is changed on the same entity.",
+        "p": 372
+      }
+    ]
+  },
+  "quiz": [
+    {
+      "prompt": "What does an entity identity support?",
+      "options": [
+        "Following the same object through state changes.",
+        "Comparing only every current attribute.",
+        "Ensuring all objects have the same fields."
+      ],
+      "correct": 0,
+      "explanation": "Identity distinguishes an entity even when its attributes change.",
+      "p": 364
+    },
+    {
+      "prompt": "When does the sample FlightBooking reject rescheduling?",
+      "options": [
+        "Whenever the date differs.",
+        "When it has been confirmed.",
+        "Only when its ID changes."
+      ],
+      "correct": 1,
+      "explanation": "The listing checks confirmed before updating DepartureDate.",
+      "p": 372
+    },
+    {
+      "prompt": "Which pairing matches the two booking examples?",
+      "options": [
+        "FlightBooking delegates stay length to Stay; HolidayBooking rejects flight rescheduling.",
+        "Both bookings delegate confirmed rescheduling to Stay.",
+        "FlightBooking guards rescheduling; HolidayBooking holds Stay for holiday dates."
+      ],
+      "correct": 2,
+      "explanation": "The flight guard and holiday Stay are separate examples. The printed Stay listing also deserves a check against its stated minimum-duration intention.",
+      "p": 370,
+      "dilemma": true
+    }
+  ],
+  "terms": [
+    {
+      "term": "Natural key",
+      "definition": "A domain-meaningful attribute used to identify an entity, such as ISBN in the example.",
+      "p": 364
+    },
+    {
+      "term": "Invariant",
+      "definition": "A condition the model must preserve, such as the chapter’s hotel having rooms.",
+      "p": 373
+    },
+    {
+      "term": "Specification",
+      "definition": "An object expressing a rule that can determine whether a candidate satisfies it.",
+      "p": 380
+    }
+  ],
+  "decision": {
+    "steps": [
+      {
+        "prompt": "A library records editions and lends two physical copies of the same edition. One copy is transferred and later gets a replacement barcode. Decide how to identify the edition and each copy, and explain what should remain continuous.",
+        "rubric": [
+          "Use ISBN for the edition/format and distinct stable identities for its physical copies.",
+          "Preserve the same copy identity through transfer and barcode replacement; distinguish an identifier from a replaceable label.",
+          "Accept a durable accession number or another stable unique copy identifier; explain how a replacement barcode maps to it."
+        ]
+      }
+    ],
+    "pages": [
+      364,
+      369,
+      370,
+      372
+    ]
+  }
+}

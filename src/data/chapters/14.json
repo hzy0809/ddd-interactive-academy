@@ -1,0 +1,212 @@
+{
+  "id": 14,
+  "subtitle": "Choose the building block by its responsibility",
+  "problem": {
+    "text": "A domain model must express different kinds of concepts without treating every object as interchangeable. A product has a continuing identity. Money is compared by its value. Neither role alone explains a shipping calculation or a change to a basket.",
+    "p": 311
+  },
+  "solution": {
+    "text": "Use entities for identity and lifecycle, value objects for descriptive values, and domain services for significant operations that do not naturally belong to one object. Group related objects around consistency boundaries and give clients access through the aggregate root.",
+    "p": 311
+  },
+  "tradeoff": {
+    "text": "A boundary drawn from object-graph convenience can put the wrong objects together. Identify the business invariant first. Overly large aggregates can increase contention, while splitting a rule across boundaries changes how consistency is achieved.",
+    "p": 320
+  },
+  "sections": [
+    {
+      "title": "Product identity and behavior",
+      "text": "Product receives an identifier at construction and exposes operations such as changing a price and adding an option. Each operation gives the entity a place to enforce the rules for that change.",
+      "p": 312
+    },
+    {
+      "title": "Value and equality",
+      "text": "Money combines an amount with a currency. Adding unlike currencies raises an error. To sum such amounts, a context would need an explicit conversion rule that the addition operation alone cannot provide.",
+      "p": 315
+    },
+    {
+      "title": "Name an operation that needs several concepts",
+      "text": "ShippingCostCalculator uses weight bands and destination information to calculate a shipping charge. If no single object naturally owns that calculation, a named domain service gives it a home and makes its dependencies visible.",
+      "p": 318
+    },
+    {
+      "title": "Boundaries follow invariants",
+      "text": "The book splits the Customer graph into Personal Details, Address Book and Wallet aggregates because the illustrated updates share no invariant. Identify what must stay consistent and route changes through the root that protects it.",
+      "p": 320,
+      "related": {
+        "chapter": 19,
+        "tab": "lab"
+      }
+    },
+    {
+      "title": "Construction and retrieval",
+      "text": "A factory method on Customer creates an Address with its customer ID. A repository provides access to stored aggregate roots. These are different lifecycle responsibilities, so callers can ask for a meaningful creation operation without knowing storage details.",
+      "p": 323
+    },
+    {
+      "title": "Record a meaningful fact",
+      "text": "Domain events allow another part of the model to react to an occurrence without putting every reaction in the initiating object. The chapter illustrates publishing facts from the basket model and using them across aggregate boundaries.",
+      "p": 324
+    }
+  ],
+  "takeaways": [
+    {
+      "text": "Test a proposed aggregate boundary against the actual rule that must stay true, rather than drawing it around every reachable object.",
+      "p": 321
+    },
+    {
+      "text": "Let a basket raise a domain event when an item is added. The recommendation handler can respond without making its calculation part of the basket.",
+      "p": 325
+    }
+  ],
+  "diagram": {
+    "title": "When does identity matter?",
+    "p": 311,
+    "nodes": [
+      {
+        "id": "equality",
+        "label": "Compare two objects",
+        "detail": "Ask whether the domain needs to track the same thing through change or simply compare what two values represent.",
+        "p": 311
+      },
+      {
+        "id": "entity",
+        "label": "Entity",
+        "detail": "Product keeps the same ID when its price or options change. Two different products can have identical details and remain distinct.",
+        "p": 312
+      },
+      {
+        "id": "value",
+        "label": "Value object",
+        "detail": "Money represents an amount and currency. Equal amounts in the same currency are interchangeable. Its add operation makes a new value when the currencies match.",
+        "p": 315
+      }
+    ],
+    "edges": [
+      {
+        "from": "equality",
+        "to": "entity",
+        "label": "track identity"
+      },
+      {
+        "from": "equality",
+        "to": "value",
+        "label": "compare values"
+      }
+    ]
+  },
+  "code": {
+    "title": "Money addition",
+    "origin": "Chapter 14, Listing 14-3, p. 315. Shortened adaptation of Money.add. The before panel is authored.",
+    "before": {
+      "label": "Authored counterexample",
+      "code": "decimal Add(decimal left, decimal right)\n{\n    return left + right;\n}",
+      "p": 315
+    },
+    "after": {
+      "label": "Faithful shortened C# adaptation",
+      "code": "public Money add(Money to_add)\n{\n    if (_currency.Equals(to_add._currency))\n        return new Money(_value + to_add._value, _currency);\n    throw new NonMatchingCurrencyException(\n        \"You cannot add money with different currencies.\");\n}",
+      "p": 315
+    },
+    "annotations": [
+      {
+        "side": "before",
+        "line": 3,
+        "text": "Raw decimal addition has no currency to check.",
+        "p": 315
+      },
+      {
+        "side": "after",
+        "line": 3,
+        "text": "Compare the currencies before combining amounts.",
+        "p": 315
+      },
+      {
+        "side": "after",
+        "line": 4,
+        "text": "Return a fresh Money with the resulting amount.",
+        "p": 315
+      },
+      {
+        "side": "after",
+        "line": 5,
+        "text": "Different currencies are rejected in this example.",
+        "p": 315
+      }
+    ]
+  },
+  "quiz": [
+    {
+      "prompt": "What best distinguishes Product from a descriptive value?",
+      "options": [
+        "Its identity can continue across changes.",
+        "It must have only primitive fields.",
+        "It must have no behavior."
+      ],
+      "correct": 0,
+      "explanation": "Product is an entity with an ID and behavior. Mutable state need not define its identity.",
+      "p": 312
+    },
+    {
+      "prompt": "What does Money.add do with different currencies?",
+      "options": [
+        "Converts using an exchange rate.",
+        "Rejects the operation.",
+        "Silently retains the first amount."
+      ],
+      "correct": 1,
+      "explanation": "The listing throws NonMatchingCurrencyException rather than supplying conversion.",
+      "p": 315
+    },
+    {
+      "prompt": "Verified name and billing address must take effect together. Wallet can change independently. Which is the smallest sufficient consistency boundary?",
+      "options": [
+        "A single aggregate for all Customer and Wallet data",
+        "Separate commits for name and address followed by reconciliation",
+        "One atomic commit for the verified name and address"
+      ],
+      "correct": 2,
+      "explanation": "The named invariant requires atomic activation of the pair. An aggregate covering it or a separate verified profile can protect it; unrelated Wallet data need not share its boundary.",
+      "p": 321,
+      "dilemma": true
+    }
+  ],
+  "terms": [
+    {
+      "term": "Entity",
+      "definition": "An object distinguished by identity over its lifecycle.",
+      "p": 311
+    },
+    {
+      "term": "Value object",
+      "definition": "A descriptive domain concept whose equality is based on its value.",
+      "p": 315
+    },
+    {
+      "term": "Aggregate",
+      "definition": "A consistency boundary around related domain objects. Its root exposes the behavior that protects their shared rules.",
+      "p": 322
+    },
+    {
+      "term": "Aggregate root",
+      "definition": "The entry point through which clients access an aggregate.",
+      "p": 322
+    }
+  ],
+  "decision": {
+    "steps": [
+      {
+        "prompt": "A customer can edit their address and personal details independently. Which data must commit together? Now suppose a verified legal name and billing address must become effective as one pair. How would you change the boundary, and what would you ask about drafts?",
+        "rubric": [
+          "Independent edits need no shared atomic boundary merely because they belong to one customer; Wallet can remain separate.",
+          "The new rule requires the verified legal name and billing address to become effective atomically: separate commits could expose a mixed pair.",
+          "A boundary covering those fields or a separate verified profile can enforce the rule; ask whether independently edited drafts may diverge before verification."
+        ]
+      }
+    ],
+    "pages": [
+      320,
+      321
+    ]
+  }
+}

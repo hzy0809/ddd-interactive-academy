@@ -1,0 +1,271 @@
+{
+  "id": 10,
+  "subtitle": "Turn an implicit rule into a testable domain concept",
+  "problem": {
+    "text": "An apparently simple condition can hide a business policy, leaving later developers unaware of its meaning or the reason for it.",
+    "p": 144
+  },
+  "solution": {
+    "text": "Explore alternatives with experts, name the discovered policy, implement it and test the model against concrete scenarios.",
+    "p": 139
+  },
+  "tradeoff": {
+    "text": "Experiments and repeated modeling take time, but stopping at the first plausible idea can leave important domain concepts undiscovered.",
+    "p": 143
+  },
+  "sections": [
+    {
+      "title": "Explain the investment",
+      "text": "Present DDD in terms of better understanding and collaboration, not as a guarantee. A stakeholder must make domain experts available if the team is to validate and improve its model.",
+      "p": 133
+    },
+    {
+      "title": "Understand the landscape and the goal",
+      "text": "Capture desired behavior in business language and map the existing systems and relationships before designing integration. Reconsider the approach when expert access or business value is insufficient.",
+      "p": 135
+    },
+    {
+      "title": "Explore alternatives",
+      "text": "Try more than one model for a complex core and use experiments to reveal what each misses. Code the model and return inconsistencies to the experts. Boundaries and even the presumed core can change as the team learns.",
+      "p": 142
+    },
+    {
+      "title": "Name the hidden policy",
+      "text": "The basket's quantity limit initially looks like a number in an if statement. The book explains that suppliers impose the limit to discourage wholesaling, then names an overseas selling policy so that the rule can be discussed.",
+      "p": 144
+    },
+    {
+      "title": "Test the exact boundary",
+      "text": "For an overseas basket, adding one unit to 49 of a product is permitted and adding one unit to 50 is rejected. The cap applies to the total for one product. The call in Listing 10-2 passes one argument, although the declaration shows an unused Country parameter. The adaptation matches the call to its declaration and applies the rule only in the overseas scenario.",
+      "p": 145
+    },
+    {
+      "title": "Keep judgment proportional",
+      "text": "A rare complex exception may be handled by a person if automating it would provide little value. Keep supporting code maintainable and bounded without giving every part the same modeling effort.",
+      "p": 146
+    }
+  ],
+  "takeaways": [
+    {
+      "text": "Ask an expert why a numeric condition exists, then test the named policy at and beyond its boundary.",
+      "p": 144
+    },
+    {
+      "text": "Use a small competing model or spike to expose a missing concept before committing to a long-lived design.",
+      "p": 143
+    }
+  ],
+  "diagram": {
+    "title": "Make a hidden rule visible",
+    "p": 144,
+    "nodes": [
+      {
+        "id": "condition",
+        "label": "Condition",
+        "detail": "A basket limit can hide the reason behind a numeric test.",
+        "p": 144
+      },
+      {
+        "id": "expert",
+        "label": "Expert",
+        "detail": "Experts validate assumptions and expose business intent.",
+        "p": 145
+      },
+      {
+        "id": "policy",
+        "label": "Policy",
+        "detail": "The named overseas selling policy expresses the discovered rule.",
+        "p": 145
+      },
+      {
+        "id": "scenario",
+        "label": "Scenario",
+        "detail": "Concrete examples challenge whether the model fulfills the behavior.",
+        "p": 134
+      }
+    ],
+    "edges": [
+      {
+        "from": "condition",
+        "to": "expert",
+        "label": "ask why"
+      },
+      {
+        "from": "expert",
+        "to": "policy",
+        "label": "names"
+      },
+      {
+        "from": "scenario",
+        "to": "policy",
+        "label": "tests"
+      },
+      {
+        "from": "policy",
+        "to": "expert",
+        "label": "validates"
+      }
+    ]
+  },
+  "code": {
+    "title": "Name the overseas policy",
+    "origin": "Chapter 10, Listings 10-1 and 10-2, pp. 144–145. Shortened C# adaptation normalizes the inconsistent policy signature and preserves the rule in the prose.",
+    "before": {
+      "label": "Adapted from Listing 10-1 · unnamed rule",
+      "p": 144,
+      "code": "if (proposedQuantity.ContainsMoreThan(new Quantity(50)))\n    throw new ApplicationException(\"Limit exceeded.\");\nitem.IncreaseQuantityBy(new Quantity(1));"
+    },
+    "after": {
+      "label": "Corrected C# adaptation · named policy",
+      "p": 145,
+      "code": "if (!overseasPolicy.IsSatisfiedBy(proposedQuantity))\n    throw new OverSeasSellingPolicyException();\nitem.IncreaseQuantityBy(new Quantity(1));\n\n// OverSeasSellingPolicy resolves whether the proposed total is allowed.\npublic bool IsSatisfiedBy(Quantity proposedQuantity)\n{\n    return !proposedQuantity.ContainsMoreThan(QuantityThreshold);\n}"
+    },
+    "annotations": [
+      {
+        "side": "before",
+        "line": 1,
+        "text": "The numeric guard reveals the boundary, but it leaves the supplier’s reason implicit.",
+        "p": 144
+      },
+      {
+        "side": "after",
+        "line": 1,
+        "text": "The caller asks whether the proposed quantity satisfies a named supplier policy before incrementing the item.",
+        "p": 145
+      },
+      {
+        "side": "after",
+        "line": 8,
+        "text": "IsSatisfiedBy returns true for a proposed total of 50 and false for 51. This preserves the per-product cap in the prose and listing.",
+        "p": 145
+      }
+    ]
+  },
+  "quiz": [
+    {
+      "prompt": "The overseas basket has 50 units of one product. What happens if the customer tries to add one more of that product?",
+      "options": [
+        "The proposed total of 51 is rejected.",
+        "The item is added because the old total of 50 was permitted.",
+        "All products in the basket must be removed."
+      ],
+      "correct": 0,
+      "explanation": "The supplier’s rule applies to the proposed per-product quantity. A proposed 50 is permitted, and a proposed 51 is over the cap.",
+      "p": 144
+    },
+    {
+      "prompt": "What should a team do after finding an inconsistency in a model?",
+      "options": [
+        "Hide it behind a generic method",
+        "Discuss it with an expert and revise the model",
+        "Freeze the first design"
+      ],
+      "correct": 1,
+      "explanation": "The chapter recommends testing models in code and continuing to refine language and boundaries as learning occurs.",
+      "p": 139
+    },
+    {
+      "prompt": "An unusual exception is expensive to automate and rare. What is a reasonable experiment?",
+      "options": [
+        "Automatically build the most elaborate model",
+        "Ignore the exception without consulting anyone",
+        "Discuss a manual exception process and its value with stakeholders"
+      ],
+      "correct": 2,
+      "explanation": "The chapter explicitly suggests discussing whether humans can manage rare complex exceptions before automating them.",
+      "p": 146,
+      "dilemma": true
+    }
+  ],
+  "terms": [
+    {
+      "term": "Implicit concept",
+      "definition": "A meaningful domain rule or idea hidden in behavior or conversation and not yet named.",
+      "p": 144
+    },
+    {
+      "term": "Policy",
+      "definition": "A named business rule used to decide whether an action is permitted.",
+      "p": 145
+    },
+    {
+      "term": "Experimentation",
+      "definition": "Trying alternative models or prototypes to discover concepts and limitations.",
+      "p": 143
+    }
+  ],
+  "workshop": {
+    "tables": [
+      {
+        "title": "Coupon eligibility and discount amount",
+        "columns": [
+          "Scenario",
+          "Initial total",
+          "Basket value",
+          "Decision"
+        ],
+        "rows": [
+          [
+            "Workshop boundary below the threshold",
+            "$49.99",
+            "$49.99",
+            "Ineligible. The calculation never starts."
+          ],
+          [
+            "Workshop boundary at the threshold",
+            "$50.00",
+            "$50.00",
+            "Ineligible. The initial total must exceed $50."
+          ],
+          [
+            "Workshop boundary above the threshold",
+            "$50.01",
+            "$50.01",
+            "Eligible. The raw discount is $5.001 before any currency rounding."
+          ],
+          [
+            "Book example",
+            "$60.00",
+            "$60.00",
+            "Eligible. The discount is $6.00."
+          ]
+        ],
+        "pages": [
+          137
+        ]
+      }
+    ],
+    "examples": [
+      {
+        "title": "Run the coupon rule through a second basket",
+        "steps": [
+          "The shop wants shoppers to spend more. In the book’s example the $60 basket clears the $50 eligibility gate. The basket value is also $60, so the coupon takes $6 off.",
+          "Enter the three workshop boundary cases from the table. At exactly $50, changing > to ≥ or multiplying every basket by 10% would wrongly award $5. At $50.01, assert eligibility and the raw value separately until the expert sets a rounding rule.",
+          "Try a workshop experiment with a $54 merchandise subtotal and a partner credit that reduces it to $48. If the expert confirms $54 is the initial total and $48 is the discount base, the coupon is eligible and takes $4.80 off. If the credit also reduces the initial total to $48, the coupon is ineligible. The book leaves this interpretation open.",
+          "Follow the loop in Figure 10-1. Ask the campaign expert how credits, stacking and taxes affect each amount, and when to round. Name the two inputs in that language, implement the rule, and bring the differing $54/$48 outcomes back for validation."
+        ],
+        "formula": "Eligible ⇔ initial total > $50. If eligible, raw discount = 0.10 × basket value.",
+        "code": "// Workshop pseudocode. Amounts use exact decimals.\nquoteCoupon(initialTotal, basketValue):\n    if initialTotal <= USD(50):\n        return Ineligible\n    return Eligible(rawDiscount = 0.10 × basketValue)",
+        "pages": [
+          137,
+          141
+        ]
+      }
+    ],
+    "dilemma": {
+      "id": "chapter-10-weighed-basket-coupon-v1",
+      "prompt": "A grocer sells items priced by weight. At checkout, a $51 estimated basket receives an estimated $5.10 coupon and the shopper authorizes $45.90. The final merchandise subtotal is $49. The sponsor bases reimbursement on that final subtotal, and any higher charge requires renewed consent. The store has a pickup review lane for exceptions, throughput depends on advance authorization for ordinary orders, and store-funded discounts need a budget that this launch lacks. Which settlement policy would you choose?",
+      "options": [
+        "Recompute eligibility and send this order to the exception lane for approval of the $49 charge before capture.",
+        "Honor the authorized price with a $3.10 store-funded adjustment whenever final weighing removes the coupon.",
+        "Move payment authorization to pickup for all weighed orders, once the final amount and coupon eligibility are known."
+      ],
+      "correct": 0,
+      "explanation": "The coupon clears the gate on the $51 estimate and fails it at the $49 final subtotal. Charging $49 would exceed the existing authorization by $3.10. Reviewing only exceptions keeps the normal checkout flow and obtains consent before capture. A funded price guarantee could absorb the difference. Pickup-only authorization could simplify the flow if pickup capacity and the need for advance authorization changed.",
+      "pages": [
+        137,
+        141
+      ]
+    }
+  }
+}

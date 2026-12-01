@@ -1,0 +1,210 @@
+{
+  "id": 4,
+  "subtitle": "Test a shared model against a business scenario",
+  "problem": {
+    "text": "An analysis model can diverge from code when developers are absent from domain conversations and discoveries do not feed back to experts.",
+    "p": 45
+  },
+  "solution": {
+    "text": "Build and speak a shared model together, implement it early, and use concrete scenarios to challenge both language and code.",
+    "p": 46
+  },
+  "tradeoff": {
+    "text": "Selective abstraction keeps a model useful, but omitting a concept needed for a use case can make the model fail its scenario.",
+    "p": 53
+  },
+  "sections": [
+    {
+      "title": "A model is a useful view",
+      "text": "A domain model is an abstraction for particular business use cases, not a complete copy of the world. Like the London Tube map, it leaves out details that do not serve its purpose.",
+      "p": 53
+    },
+    {
+      "title": "Keep conversation and implementation connected",
+      "text": "The code model realizes the analysis model. When code exposes an inconsistency, the team and experts investigate and update their shared understanding rather than quietly maintaining two different models.",
+      "p": 44
+    },
+    {
+      "title": "Listen for business intent",
+      "text": "The chapter's missing-delivery conversation begins with user-interface steps, then seeks the underlying policy. Ask what and why before committing to how, and speak the domain's terms when testing a scenario aloud.",
+      "p": 50
+    },
+    {
+      "title": "Model just enough, then run it",
+      "text": "Implement scenarios early to uncover design and technical problems. Introduce an abstraction when it represents a meaningful domain variation, not simply because every class could have an interface.",
+      "p": 56
+    }
+  ],
+  "takeaways": [
+    {
+      "text": "Take one business scenario through the model out loud with an expert and note concepts that do not fit.",
+      "p": 52
+    },
+    {
+      "text": "Write a small implementation early and return any discovered inconsistency to the domain conversation.",
+      "p": 56
+    }
+  ],
+  "diagram": {
+    "title": "One model, tested in two forms",
+    "p": 44,
+    "nodes": [
+      {
+        "id": "expert",
+        "label": "Expert",
+        "detail": "Experts and developers discover a conceptual model together.",
+        "p": 42
+      },
+      {
+        "id": "analysis",
+        "label": "Analysis",
+        "detail": "The analysis model captures a shared view of relevant business concepts.",
+        "p": 42
+      },
+      {
+        "id": "code",
+        "label": "Code",
+        "detail": "Code realizes the model and reveals inconsistencies.",
+        "p": 44
+      },
+      {
+        "id": "scenario",
+        "label": "Scenario",
+        "detail": "Real domain scenarios test whether the model is useful.",
+        "p": 46
+      }
+    ],
+    "edges": [
+      {
+        "from": "expert",
+        "to": "analysis",
+        "label": "shapes"
+      },
+      {
+        "from": "analysis",
+        "to": "code",
+        "label": "guides"
+      },
+      {
+        "from": "scenario",
+        "to": "code",
+        "label": "challenges"
+      },
+      {
+        "from": "code",
+        "to": "expert",
+        "label": "reveals gaps"
+      }
+    ]
+  },
+  "code": {
+    "title": "Give the action a domain name",
+    "origin": "Chapter 5, Listing 5-3, quoted members from p. 68, with omitted bodies marked. Chapter 4, pp. 44–46 grounds the feedback loop. The before panel is authored.",
+    "before": {
+      "label": "Original counterexample · generic update",
+      "p": 68,
+      "code": "public void Update(Money value)\n{\n    Balance = value;\n}"
+    },
+    "after": {
+      "label": "Book excerpt · account behavior",
+      "p": 68,
+      "code": "public class BankAccount\n{\n    public Money Balance { get; private set; }\n    public Money OverdraftLimit { get; private set; }\n\n    public void Withdraw(Money amount) { /* omitted */ }\n    public void Deposit(Money amount) { /* omitted */ }\n}"
+    },
+    "annotations": [
+      {
+        "side": "before",
+        "line": 1,
+        "text": "The invented Update operation hides whether the business intended a deposit or withdrawal.",
+        "p": 44
+      },
+      {
+        "side": "after",
+        "line": 4,
+        "text": "The account vocabulary includes an overdraft limit. An example should say when it affects the withdrawal outcome.",
+        "p": 68
+      },
+      {
+        "side": "after",
+        "line": 6,
+        "text": "Withdraw names the requested action so an expert can challenge its preconditions in an example.",
+        "p": 68
+      },
+      {
+        "side": "after",
+        "line": 7,
+        "text": "Deposit is a separate domain action. The book omits both method bodies, so this listing establishes the vocabulary and leaves the policy open.",
+        "p": 68
+      }
+    ]
+  },
+  "quiz": [
+    {
+      "prompt": "What is the purpose of a domain model?",
+      "options": [
+        "To reproduce every real-world detail",
+        "To represent relevant concepts for specific business use cases",
+        "To replace conversations with experts"
+      ],
+      "correct": 1,
+      "explanation": "A model is a selective view for solving specific problems and must evolve as understanding improves.",
+      "p": 53
+    },
+    {
+      "prompt": "The implementation exposes a policy ambiguity. What should happen?",
+      "options": [
+        "Developers guess and leave the analysis model unchanged",
+        "Remove the rule from code",
+        "Discuss the inconsistency with experts and revise the shared model"
+      ],
+      "correct": 2,
+      "explanation": "Code can expose flaws in the analysis model. Feedback should update both the shared understanding and its implementation.",
+      "p": 44
+    },
+    {
+      "prompt": "An expert describes the buttons for an undelivered-order claim. What do you need before changing the repeat-claim workflow?",
+      "options": [
+        "Ask what policy and business outcome the process serves",
+        "Map each button on the current form to its own command handler",
+        "Use a replay of the current button sequence as the acceptance test"
+      ],
+      "correct": 0,
+      "explanation": "Business intent determines the workflow. Customer service investigates a repeat claim, a first claim gets a replacement, and each opens a courier compensation case.",
+      "p": 50,
+      "dilemma": true
+    }
+  ],
+  "terms": [
+    {
+      "term": "Domain model",
+      "definition": "A selective view of domain concepts and relationships used to solve business problems.",
+      "p": 42
+    },
+    {
+      "term": "Analysis model",
+      "definition": "The shared conceptual representation discussed and sketched by experts and developers.",
+      "p": 42
+    },
+    {
+      "term": "Model-driven design",
+      "definition": "A feedback relationship in which the analysis model and code model evolve together.",
+      "p": 44
+    }
+  ],
+  "decision": {
+    "steps": [
+      {
+        "prompt": "For a first undelivered-order claim, create a replacement and open a courier compensation case. Now the customer has a prior claim. Describe the workflow and name an operation or test you would add or update.",
+        "rubric": [
+          "A repeat claim opens a case for customer-service investigation rather than automatically creating another replacement.",
+          "A courier compensation case is opened in both the first and repeat claim scenarios.",
+          "Update an operation or test to distinguish first from repeat claims; ask the expert what counts as a prior claim if that is unclear."
+        ]
+      }
+    ],
+    "pages": [
+      44,
+      46,
+      50
+    ]
+  }
+}

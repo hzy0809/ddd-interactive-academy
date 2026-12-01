@@ -1,0 +1,225 @@
+{
+  "id": 19,
+  "subtitle": "Draw aggregate boundaries around invariants",
+  "problem": {
+    "text": "A broad object graph can create locking and concurrency contention, while arbitrary splitting can leave a rule that must always hold without a single consistency boundary.",
+    "p": 435
+  },
+  "solution": {
+    "text": "Find the business rules first. In eBidder, Auction and WinningBid belong together because bidding depends on the auction’s state and current winning bid. A Question and its Answer can form a separate boundary.",
+    "p": 444
+  },
+  "tradeoff": {
+    "text": "One aggregate per transaction can keep the internal boundary consistent while another aggregate temporarily sees stale information. A large boundary increases contention and loading costs. Smaller boundaries require explicit eventual consistency where the business accepts it.",
+    "p": 439
+  },
+  "sections": [
+    {
+      "title": "Constrain relationships",
+      "text": "The phone-usage example qualifies a collection to retrieve only calls in the current period. Keep the state needed by the rule. When no object graph is needed, a root ID preserves the link without loading the related aggregate.",
+      "p": 431
+    },
+    {
+      "title": "Derive from invariants",
+      "text": "A winning bid must be placed before the auction ends. Auction must coordinate the auction state with its winning bid. This is a stronger reason for a boundary than a visually connected diagram.",
+      "p": 435
+    },
+    {
+      "title": "eBidder boundaries",
+      "text": "A Listing needs category, payment and shipping choices. Auction manages bidding and its WinningBid. Question and Answer have a rule of their own and can reference the listing by ID. These distinctions follow the rules in the example.",
+      "p": 444
+    },
+    {
+      "title": "Root controls access",
+      "text": "Auction exposes CanPlaceBid and PlaceBidFor while keeping WinningBid private. Clients address the aggregate through the root so internal members do not become independent mutation paths.",
+      "p": 452
+    },
+    {
+      "title": "Cross-boundary consistency",
+      "text": "After an Order is placed, a separate Loyalty aggregate may be stale until it handles the order-created event. The business must accept that interval. An event does not provide immediate cross-aggregate consistency.",
+      "p": 439
+    },
+    {
+      "title": "One modified root is a default",
+      "text": "A transaction can read data from several aggregates. The book treats modifying one aggregate as the default and allows exceptions such as grouped creation. If a rule truly requires two existing objects to change together, confirm the business requirement and revisit boundaries and the actual atomic commit.",
+      "p": 441
+    },
+    {
+      "title": "Test concurrency at persistence",
+      "text": "Listing 19-13 compares the root version before saving, but a competing transaction can commit in the window before the write. Verify that the ORM or store enforces expected version and update atomically. A model test on one object cannot detect this race. The prose on p. 466 mislabels version comparison: an atomic version check at write time is optimistic concurrency; acquiring a lock before making the decision is pessimistic.",
+      "p": 467
+    },
+    {
+      "title": "Make read-path costs visible",
+      "text": "Hydrate a complete aggregate to run its business behavior. A screen that only displays existing order lines can query the database for the required shape. If a command can routinely load one child without any root state, revisit whether the aggregate boundary includes unrelated objects.",
+      "p": 460
+    }
+  ],
+  "takeaways": [
+    {
+      "text": "Write the actual invariant and locate every piece of state needed to decide it before drawing the boundary.",
+      "p": 445
+    },
+    {
+      "text": "Verify version checking is atomic with the write. A separate read-then-save check alone admits a race.",
+      "p": 467
+    }
+  ],
+  "diagram": {
+    "title": "Draw aggregate boundaries around invariants",
+    "p": 452,
+    "nodes": [
+      {
+        "id": "offer",
+        "label": "Offer",
+        "detail": "The client supplies an Offer to the Auction root when placing a bid.",
+        "p": 452
+      },
+      {
+        "id": "auction",
+        "label": "Auction",
+        "detail": "Auction exposes bidding behavior and owns auction state.",
+        "p": 452
+      },
+      {
+        "id": "winning",
+        "label": "Winning bid",
+        "detail": "WinningBid is encapsulated inside the Auction boundary.",
+        "p": 452
+      },
+      {
+        "id": "end",
+        "label": "End time",
+        "detail": "A winning bid must be placed before the auction ends.",
+        "p": 435
+      }
+    ],
+    "edges": [
+      {
+        "from": "offer",
+        "to": "auction",
+        "label": "submitted to"
+      },
+      {
+        "from": "auction",
+        "to": "winning",
+        "label": "protects"
+      },
+      {
+        "from": "end",
+        "to": "auction",
+        "label": "constrains"
+      }
+    ]
+  },
+  "code": {
+    "title": "Load the root that owns the answer rule",
+    "origin": "Chapter 19, Listing 19-9, p. 459. Shortened C# adaptation of AnswerAQuestionService.Answer, with an authored counterexample.",
+    "before": {
+      "label": "Original counterexample",
+      "code": "var listing = listings.FindBy(listingId);\nvar question = listing.Questions.Single(q => q.Id == questionId);\nquestion.Answer = new Answer(text, sellerId);\nlistingRepository.Save(listing);",
+      "p": 449
+    },
+    "after": {
+      "label": "Shortened C# adaptation",
+      "code": "var question = _questions.FindBy(questionId);\nusing (DomainEvents.Register(QuestionAnswered()))\n{\n    question.SubmitAnAnswer(\n        answer, sellerId, publishOnListing, _clock.Time());\n}",
+      "p": 459
+    },
+    "annotations": [
+      {
+        "side": "before",
+        "line": 2,
+        "text": "Requiring a listing and all its questions for one answer couples unrelated work to the same loaded object graph.",
+        "p": 449
+      },
+      {
+        "side": "before",
+        "line": 3,
+        "text": "Direct answer assignment bypasses any rule about who may answer or whether the question is still open.",
+        "p": 444
+      },
+      {
+        "side": "after",
+        "line": 1,
+        "text": "FindBy loads the Question aggregate using its own identity. The service needs no Listing aggregate for this operation.",
+        "p": 459
+      },
+      {
+        "side": "after",
+        "line": 4,
+        "text": "SubmitAnAnswer gives the root the seller, answer, publishing choice and time needed for its behavior.",
+        "p": 459
+      }
+    ]
+  },
+  "quiz": [
+    {
+      "prompt": "Which fact most strongly connects Auction and WinningBid?",
+      "options": [
+        "They are drawn next to each other.",
+        "Their shared invariant requires coordinating auction state and the winning bid.",
+        "Both names start with capital letters."
+      ],
+      "correct": 1,
+      "explanation": "The timing and winning-bid rules require coordinated state.",
+      "p": 435
+    },
+    {
+      "prompt": "What can happen after Order changes and before Loyalty handles the event?",
+      "options": [
+        "Loyalty can temporarily be stale.",
+        "Both aggregates are always instantly synchronized.",
+        "The order is automatically rolled back."
+      ],
+      "correct": 0,
+      "explanation": "The chapter explicitly describes an eventual-consistency interval.",
+      "p": 439
+    },
+    {
+      "prompt": "Two bids use the same loaded revision. Which write strategy detects the stale bid?",
+      "options": [
+        "Read the revision, then issue a separate update.",
+        "Repeat the deadline check immediately before the update.",
+        "Match the expected revision in the update itself."
+      ],
+      "correct": 2,
+      "explanation": "The root checks the deadline when deciding the bid. An atomic expected-version update rejects a stale write; reload and reconsider the bid against current state.",
+      "p": 467,
+      "dilemma": true
+    }
+  ],
+  "terms": [
+    {
+      "term": "Aggregate",
+      "definition": "A cluster of domain objects treated as a consistency and concurrency boundary.",
+      "p": 435
+    },
+    {
+      "term": "Aggregate root",
+      "definition": "The entry point that exposes operations and protects the aggregate’s internal members.",
+      "p": 452
+    },
+    {
+      "term": "Eventual consistency",
+      "definition": "A period during which separate aggregate views can differ before an update propagates.",
+      "p": 439
+    }
+  ],
+  "decision": {
+    "steps": [
+      {
+        "prompt": "Two bidders read the same open auction version before the deadline and each submits a bid. One commits first; the other tries to commit based on the old version. Explain where to check the deadline and the competing version. Predict the results if a conditional update atomically compares and advances the version, and what happens next.",
+        "rubric": [
+          "The Auction root checks bid eligibility including the deadline when it handles the command.",
+          "At persistence, the update compares the expected version and advances it atomically: one update affects a row and the stale update affects zero, reported as a conflict.",
+          "Reload and re-evaluate the stale bid, including deadline and winning bid; confirm that every write affecting eligibility advances the version."
+        ]
+      }
+    ],
+    "pages": [
+      452,
+      466,
+      467
+    ]
+  }
+}

@@ -1,0 +1,347 @@
+.refactoring-theatre {
+  --theatre-add: color-mix(in srgb, var(--paper) 75%, var(--pine));
+  --theatre-remove: color-mix(in srgb, var(--paper) 83%, var(--accent));
+  gap: 1.05rem;
+}
+
+.refactoring-theatre .theatre-scenarios {
+  gap: 0.5rem;
+}
+
+.theatre-example {
+  display: grid;
+  gap: 0.45rem;
+}
+
+.theatre-example h3 {
+  font: 400 clamp(1.85rem, 3.5vw, 2.55rem)/1.1 var(--serif);
+}
+
+.theatre-example p {
+  max-width: 68ch;
+  color: var(--muted);
+}
+
+.theatre-steps {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.4rem;
+  padding: 0;
+  list-style: none;
+}
+
+.theatre-steps li {
+  display: flex;
+  min-width: 0;
+}
+
+.theatre-steps button {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  width: 100%;
+  min-height: 3rem;
+  padding: 0.45rem 0.58rem;
+  border: 1px solid var(--line);
+  border-radius: 0.5rem;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 0.82rem;
+  font-weight: 650;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.theatre-steps button:is(:hover, [aria-current='step']) {
+  border-color: var(--pine);
+}
+
+.theatre-steps button[aria-current='step'] {
+  background: var(--tint);
+  color: var(--pine);
+  box-shadow: inset 0 -2px var(--pine);
+}
+
+.theatre-step-number {
+  flex: 0 0 1.55rem;
+  display: grid;
+  place-content: center;
+  height: 1.55rem;
+  border-radius: 50%;
+  background: var(--side);
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+  font-size: 0.74rem;
+}
+
+.theatre-steps [aria-current='step'] .theatre-step-number {
+  background: var(--pine);
+  color: var(--paper);
+}
+
+.theatre-stage {
+  display: grid;
+  gap: 0.75rem;
+  min-width: 0;
+  padding: 0.9rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: 0.75rem;
+  background: var(--surface);
+}
+
+.theatre-stage-head {
+  display: flex;
+  gap: 0.65rem 1rem;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.theatre-stage-head h4,
+.theatre-behavior h4 {
+  font-size: 1rem;
+  line-height: 1.25;
+}
+
+.theatre-navigation,
+.theatre-run-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.38rem;
+}
+
+.theatre-stage-notes {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.6rem 1.05rem;
+  font-size: 0.875rem;
+}
+
+.theatre-stage-notes dt,
+.theatre-fixture label {
+  margin-bottom: 0.16rem;
+  color: var(--pine);
+  font-weight: 750;
+}
+
+.theatre-stage-notes dd {
+  color: var(--muted);
+  line-height: 1.45;
+}
+
+.theatre-workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(16rem, 1fr);
+  align-items: start;
+  gap: 0.85rem;
+}
+
+.theatre-code,
+.theatre-behavior {
+  min-width: 0;
+  margin: 0;
+  border: 1px solid var(--line);
+  border-radius: 0.75rem;
+  background: var(--surface);
+}
+
+.theatre-code figcaption {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.35rem 0.7rem;
+  padding: 0.7rem 0.8rem;
+  font-size: 0.84rem;
+  line-height: 1.3;
+  font-weight: 700;
+}
+
+.theatre-code-language {
+  color: var(--muted);
+  font-size: 0.73rem;
+  font-weight: 500;
+}
+
+.theatre-code-scroll {
+  position: relative;
+  max-height: 25.25rem;
+  overflow: auto;
+  border-top: 1px solid var(--line);
+  border-radius: 0 0 0.73rem 0.73rem;
+  background: var(--paper);
+  scrollbar-color: var(--muted) var(--side);
+}
+
+.theatre-code-scroll:focus-visible {
+  outline-offset: -2px;
+}
+
+.theatre-code:has(.theatre-code-legend) .theatre-code-scroll {
+  border-radius: 0;
+}
+
+.theatre-lines {
+  min-width: max-content;
+  padding: 0.45rem 0;
+}
+
+.theatre-line {
+  display: grid;
+  grid-template-columns: 1.65rem 1.65rem 1.2rem minmax(0, 1fr);
+  min-height: 1.42rem;
+  align-items: baseline;
+  padding-right: 0.75rem;
+  font: 0.76rem/1.42rem ui-monospace, Consolas, monospace;
+}
+
+.theatre-code:not(:has(.theatre-code-legend)) .theatre-line {
+  grid-template-columns: 1.65rem 1.2rem minmax(0, 1fr);
+}
+
+.theatre-line > span:not(.lab-visually-hidden) {
+  color: var(--muted);
+  text-align: center;
+}
+
+.theatre-line code {
+  font: inherit;
+  white-space: pre;
+}
+
+.theatre-line[data-diff='add'] {
+  background: var(--theatre-add);
+}
+
+.theatre-line[data-diff='remove'] {
+  background: var(--theatre-remove);
+}
+
+.theatre-line[data-diff='add'] .theatre-diff-mark,
+.theatre-code-legend span:first-child strong {
+  color: var(--pine);
+  font-weight: 800;
+}
+
+.theatre-line[data-diff='remove'] .theatre-diff-mark,
+.theatre-code-legend span:nth-child(2) strong {
+  color: var(--accent);
+  font-weight: 800;
+}
+
+.theatre-code-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.28rem 0.7rem;
+  padding: 0.55rem 0.8rem;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 0.74rem;
+}
+
+.theatre-behavior {
+  display: grid;
+  gap: 0.85rem;
+  padding: 0.85rem;
+}
+
+.theatre-behavior p {
+  margin-top: 0.32rem;
+  color: var(--muted);
+  font-size: 0.84rem;
+  line-height: 1.45;
+}
+
+.theatre-fixture label {
+  display: block;
+  font-size: 0.84rem;
+}
+
+.theatre-fixture select {
+  display: block;
+  width: 100%;
+  min-height: 2.65rem;
+  padding: 0.42rem 0.5rem;
+  border: 1px solid var(--muted);
+  border-radius: 0.45rem;
+  background: var(--paper);
+  color: var(--ink);
+}
+
+.theatre-run-controls [aria-disabled='true'] {
+  color: var(--muted);
+  cursor: default;
+}
+
+.theatre-outcomes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
+  gap: 0.5rem;
+}
+
+.theatre-outcomes:empty {
+  min-height: 0;
+  margin-top: -0.85rem;
+}
+
+.theatre-outcome {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: 0.5rem;
+  background: var(--paper);
+  font-size: 0.79rem;
+}
+
+.theatre-outcome h5 {
+  padding: 0.42rem 0.54rem;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0.48rem 0.48rem 0 0;
+  background: var(--side);
+  font-size: 0.78rem;
+}
+
+.theatre-outcome[data-outcome='current'] h5 {
+  background: var(--tint);
+  color: var(--pine);
+}
+
+.theatre-outcome dl {
+  display: grid;
+  gap: 0.42rem;
+  padding: 0.53rem;
+}
+
+.theatre-outcome dt {
+  color: var(--muted);
+}
+
+.theatre-outcome dd {
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+
+.theatre-outcome dd[data-changed='true'] {
+  color: var(--pine);
+}
+
+@media (max-width: 1000px) {
+  .theatre-workspace {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 650px) {
+  .theatre-steps {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .theatre-stage-notes {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .theatre-code-scroll {
+    max-height: 16rem;
+  }
+}

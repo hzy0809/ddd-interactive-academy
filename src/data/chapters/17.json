@@ -1,0 +1,205 @@
+{
+  "id": 17,
+  "subtitle": "Give a domain policy a home without emptying entities",
+  "problem": {
+    "text": "OnlineDeathmatch embeds scoring and rewards that can change for promotions and apply to other games. Keeping every policy there couples one game type to rules that have their own business significance.",
+    "p": 391
+  },
+  "solution": {
+    "text": "Name separate IGamingScorePolicy and IGamingRewardPolicy services in the domain language. The game invokes policies against an IGame. Concrete services can express and apply distinct scoring or reward rules.",
+    "p": 392
+  },
+  "tradeoff": {
+    "text": "A service is useful for an operation that spans concepts, but moving all behavior out of entities produces an anemic model. Service dependencies can also make construction and ORM hydration more awkward.",
+    "p": 396
+  },
+  "sections": [
+    {
+      "title": "A reusable gaming policy",
+      "text": "The chapter’s OnlineDeathmatch updates winner and loser scores, while promotions may change rewards across TeamBattle and other games. Extracting policies gives those variations meaningful names and focused responsibilities.",
+      "p": 391
+    },
+    {
+      "title": "Pure and impure implementations",
+      "text": "Free12MonthSubscriptionForHighScoresReward consults IScoreFinder to compare a winner with the top-100 threshold. The chapter distinguishes domain-model implementations from services implemented in a service layer that combine domain logic with technical dependencies.",
+      "p": 393
+    },
+    {
+      "title": "Stateless domain operation",
+      "text": "RomanceOMeter assesses two LoveSeeker entities and produces a CompatibilityRating. Its calculation has behavior and collaborators but no identity or changing service state.",
+      "p": 395
+    },
+    {
+      "title": "Choose where to supply a policy",
+      "text": "The chapter compares injecting services into an entity, factory construction, and attaching services after ORM hydration. Passing a policy into the method avoids partially initialized entities but requires the caller to procure it. Choose based on what genuinely needs the service and test the rehydrated path.",
+      "p": 401
+    },
+    {
+      "title": "Keep stateful behavior with the entity",
+      "text": "The game remains responsible for play and the point when post-game policies run. Extract a rule with its own language and variability, such as a reward that applies to several games. Moving every local transition into a service leaves ownership hard to find.",
+      "p": 396
+    }
+  ],
+  "takeaways": [
+    {
+      "text": "First ask whether the behavior belongs naturally on an entity or value. A domain service is not a default home for every rule.",
+      "p": 396
+    },
+    {
+      "text": "Choose a dependency-supply strategy with both ordinary creation and persistence reconstruction in mind.",
+      "p": 399
+    }
+  ],
+  "diagram": {
+    "title": "Give a domain policy a home without emptying entities",
+    "p": 391,
+    "nodes": [
+      {
+        "id": "game",
+        "label": "Game",
+        "detail": "OnlineDeathmatch supplies winners and losers after a battle.",
+        "p": 391
+      },
+      {
+        "id": "score",
+        "label": "Score policy",
+        "detail": "IGamingScorePolicy applies a scoring policy to an IGame.",
+        "p": 392
+      },
+      {
+        "id": "reward",
+        "label": "Reward policy",
+        "detail": "IGamingRewardPolicy names a separate reward operation.",
+        "p": 392
+      },
+      {
+        "id": "finder",
+        "label": "Score finder",
+        "detail": "IScoreFinder supplies the top-score threshold for a reward policy.",
+        "p": 393
+      }
+    ],
+    "edges": [
+      {
+        "from": "game",
+        "to": "score",
+        "label": "applies"
+      },
+      {
+        "from": "game",
+        "to": "reward",
+        "label": "applies"
+      },
+      {
+        "from": "reward",
+        "to": "finder",
+        "label": "queries"
+      }
+    ]
+  },
+  "code": {
+    "title": "Let the game invoke the named score and reward policies",
+    "origin": "Chapter 17, Listing 17-2, p. 391, grounds the before counterexample. Listing 17-4, pp. 392–393 supplies the adapted game method.",
+    "before": {
+      "label": "Authored counterexample",
+      "code": "void FinishGame()\n{\n    winner.Score = winner.Score.Add(new Score(200));\n    loser.Score = loser.Score.Subtract(new Score(200));\n}",
+      "p": 391
+    },
+    "after": {
+      "label": "Shortened C# adaptation of the game",
+      "code": "private void UpdateScoresAndRewards()\n{\n    foreach (var scorer in scorers)\n        scorer.Apply(this);\n\n    foreach (var rewarder in rewarders)\n        rewarder.Apply(this);\n}",
+      "p": 393
+    },
+    "annotations": [
+      {
+        "side": "before",
+        "line": 3,
+        "text": "The game embeds a fixed 200-point award. Reusing the same policy in other games would require copying or relocating it.",
+        "p": 391
+      },
+      {
+        "side": "after",
+        "line": 4,
+        "text": "Each IGamingScorePolicy receives the game as IGame and can apply its own scoring rules.",
+        "p": 393
+      },
+      {
+        "side": "after",
+        "line": 7,
+        "text": "After scores are updated, reward policies run while the game controls when to invoke them. The reward in Listing 17-5 expects exactly one winner: for team play, confirm whether individuals or the team receive the reward before choosing a policy.",
+        "p": 393
+      }
+    ]
+  },
+  "quiz": [
+    {
+      "prompt": "What indicates a separate gaming policy?",
+      "options": [
+        "Every entity must delegate every method.",
+        "A meaningful variable rule applies across game types.",
+        "The rule is only a database schema."
+      ],
+      "correct": 1,
+      "explanation": "Scoring and rewards can vary across games and deserve explicit domain concepts.",
+      "p": 392
+    },
+    {
+      "prompt": "What is characteristic of the RomanceOMeter example?",
+      "options": [
+        "It has an independent lifecycle ID.",
+        "It stores a mutable rating as its identity.",
+        "It calculates a rating from two seekers."
+      ],
+      "correct": 2,
+      "explanation": "It is a stateless behavior that orchestrates domain objects.",
+      "p": 395
+    },
+    {
+      "prompt": "The game owns completion. Its reward policy calls Winners.Single(), and a team win produces two winners. Who should receive the award?",
+      "options": [
+        "Ask whether the team or each player earns it.",
+        "Give the existing award to the first winner returned.",
+        "Split the existing award equally between both winners."
+      ],
+      "correct": 0,
+      "explanation": "The printed policy expects exactly one winner. Confirm recipient and scoring rules, then guard its use or provide an appropriate team-aware policy; the game still controls completion.",
+      "p": 393,
+      "dilemma": true
+    }
+  ],
+  "terms": [
+    {
+      "term": "Domain service",
+      "definition": "A named domain operation that need not naturally belong to a single entity or value.",
+      "p": 392
+    },
+    {
+      "term": "Stateless service",
+      "definition": "A service whose result is driven by its inputs rather than retained mutable business state.",
+      "p": 395
+    },
+    {
+      "term": "Anemic domain model",
+      "definition": "A model with domain objects stripped of behavior while logic accumulates elsewhere.",
+      "p": 396
+    }
+  ],
+  "decision": {
+    "steps": [
+      {
+        "prompt": "A completed match has one winner and a promotion rewards a high score using the book’s reward policy. The next game has two winners; all else stays the same. Predict what happens and decide where match completion, reward eligibility, required inputs and persistence coordination belong. What must the expert decide?",
+        "rubric": [
+          "The printed reward reads Winners.Single(): one winner is supported, but two make that implementation fail.",
+          "Keep match completion with the game; a named reward policy uses the agreed recipient scope and score/threshold inputs, while the application coordinates persistence.",
+          "Ask whether each individual, the team, or only a single winner is eligible. A guarded single-winner policy or a team-aware policy is defensible when consistent with that answer."
+        ]
+      }
+    ],
+    "pages": [
+      391,
+      392,
+      393,
+      397
+    ]
+  }
+}

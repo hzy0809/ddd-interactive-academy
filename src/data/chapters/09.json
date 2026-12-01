@@ -1,0 +1,200 @@
+{
+  "id": 9,
+  "subtitle": "Diagnose the missing collaboration before adding patterns",
+  "problem": {
+    "text": "Teams can adopt tactical building blocks while neglecting domain knowledge, language, context and the business reason for the work.",
+    "p": 123
+  },
+  "solution": {
+    "text": "Start with the problem and the people who understand it. Apply implementation patterns only when they help solve a valuable domain problem.",
+    "p": 124
+  },
+  "tradeoff": {
+    "text": "Rich modeling and sustained collaboration demand skilled people and expert time. Simple or stable problems may be better served by straightforward solutions.",
+    "p": 128
+  },
+  "sections": [
+    {
+      "title": "Patterns are not the objective",
+      "text": "A repository or entity does not by itself establish a useful model. Teams need to understand which model to build, why it matters and where its language applies before selecting its implementation.",
+      "p": 123
+    },
+    {
+      "title": "Collaboration requires the right knowledge",
+      "text": "Requirements and inputs alone do not substitute for an expert who can help shape a model. Teams also need a shared language so that technical terminology does not mask misunderstandings.",
+      "p": 125
+    },
+    {
+      "title": "Focus limited effort",
+      "text": "Understand the strategic reason for building instead of buying. A complex, frequently changing core deserves deeper attention than a low-value form with little domain logic.",
+      "p": 126
+    },
+    {
+      "title": "Account for cost and fit",
+      "text": "Effective DDD requires access to experts, a motivated team and iterative learning. Applying every pattern everywhere or polishing low-value code can make the design more complicated without improving the product.",
+      "p": 128
+    }
+  ],
+  "takeaways": [
+    {
+      "text": "If a team debate centers on pattern names, ask which business scenario and uncertainty the pattern resolves.",
+      "p": 123
+    },
+    {
+      "text": "Before starting a rich model, verify access to knowledgeable experts and time for iterative collaboration.",
+      "p": 128
+    }
+  ],
+  "diagram": {
+    "title": "Diagnose the adoption problem",
+    "p": 123,
+    "nodes": [
+      {
+        "id": "symptom",
+        "label": "Symptom",
+        "detail": "Tactical patterns can dominate discussion while domain learning is neglected.",
+        "p": 123
+      },
+      {
+        "id": "expert",
+        "label": "Expert",
+        "detail": "An expert can help shape a model beyond providing inputs and outputs.",
+        "p": 126
+      },
+      {
+        "id": "language",
+        "label": "Language",
+        "detail": "A shared language enables effective communication within a context.",
+        "p": 125
+      },
+      {
+        "id": "value",
+        "label": "Value",
+        "detail": "The business strategy identifies where limited effort belongs.",
+        "p": 126
+      }
+    ],
+    "edges": [
+      {
+        "from": "symptom",
+        "to": "expert",
+        "label": "investigate"
+      },
+      {
+        "from": "expert",
+        "to": "language",
+        "label": "clarifies"
+      },
+      {
+        "from": "value",
+        "to": "expert",
+        "label": "focuses work"
+      }
+    ]
+  },
+  "code": {
+    "title": "A pattern still needs a domain rule",
+    "origin": "Chapter 5, Listing 5-6, p. 70, adapts the middle of ShoppingBasket.AddItem. Chapter 9, pp. 122–124 grounds the lesson. The before panel is authored.",
+    "before": {
+      "label": "Original counterexample · add without a rule",
+      "p": 70,
+      "code": "public static ShoppingBasket AddItem(\n    BasketItem item, ShoppingBasket basket)\n{\n    return new ShoppingBasket(basket.Id, basket.Items.Add(item));\n}"
+    },
+    "after": {
+      "label": "Shortened C# excerpt · explicit duplicate rule",
+      "p": 70,
+      "code": "if (basket.Items.Contains(item))\n    throw new DuplicateItemSelected();\nIImmutableList<BasketItem> items = basket.Items.Add(item);\nreturn new ShoppingBasket(basket.Id, items);"
+    },
+    "annotations": [
+      {
+        "side": "before",
+        "line": 4,
+        "text": "This invented immutable implementation alone does not express the duplicate-item rule.",
+        "p": 70
+      },
+      {
+        "side": "after",
+        "line": 2,
+        "text": "The listed function makes duplicate selection a visible outcome.",
+        "p": 70
+      },
+      {
+        "side": "after",
+        "line": 4,
+        "text": "It returns a new basket. Ask the product expert: if the shopper selects the same product twice, should it be rejected, increase quantity, or create another line? What would the shopper see and which test changes?",
+        "p": 70
+      }
+    ]
+  },
+  "quiz": [
+    {
+      "prompt": "A team has entities and repositories but cannot explain the business workflow. What is missing?",
+      "options": [
+        "More tactical pattern names",
+        "Collaboration that builds domain understanding and language",
+        "A second database"
+      ],
+      "correct": 1,
+      "explanation": "Patterns are tools. The chapter identifies shared understanding and collaboration as the source of value.",
+      "p": 123
+    },
+    {
+      "prompt": "Where should a team concentrate limited modeling effort?",
+      "options": [
+        "Equally on every table",
+        "On the newest technology",
+        "On complex areas central to business success"
+      ],
+      "correct": 2,
+      "explanation": "The business strategy and core domain guide where scarce effort is most valuable.",
+      "p": 126
+    },
+    {
+      "prompt": "An expert says that selecting the same product twice increases quantity. What should the basket show?",
+      "options": [
+        "One line with quantity two.",
+        "A duplicate-selection error.",
+        "Two lines with one unit each."
+      ],
+      "correct": 0,
+      "explanation": "For this stated policy, selecting twice changes the quantity on one line. Confirm how variants affect what counts as the same product.",
+      "p": 70,
+      "dilemma": true
+    }
+  ],
+  "terms": [
+    {
+      "term": "Tactical patterns",
+      "definition": "Implementation building blocks used to express a domain model when appropriate.",
+      "p": 122
+    },
+    {
+      "term": "Ubiquitous language",
+      "definition": "A shared context-specific language for collaboration and model expression.",
+      "p": 125
+    },
+    {
+      "term": "Core domain",
+      "definition": "The valuable differentiating area that merits concentrated effort.",
+      "p": 126
+    }
+  ],
+  "decision": {
+    "steps": [
+      {
+        "prompt": "A shopper selects a product already in the basket. The team has not agreed what a repeat selection means. Ask the product expert a concrete question and describe how possible answers would change the visible basket and a test.",
+        "rubric": [
+          "Ask explicitly whether to reject the repeat, increase quantity, or add a separate line; clarify how variants affect sameness.",
+          "Relate at least two possible policies to observable basket outcomes and corresponding test assertions.",
+          "Treat the book’s duplicate exception as an example, not a confirmed policy; immutable replacement and guarded mutation may both implement an agreed rule."
+        ]
+      }
+    ],
+    "pages": [
+      70,
+      123,
+      124,
+      126
+    ]
+  }
+}

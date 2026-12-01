@@ -1,0 +1,301 @@
+{
+  "id": 25,
+  "subtitle": "Coordinate the use case while the domain decides",
+  "problem": {
+    "text": "A use case must validate input, coordinate domain objects, persist changes, and handle infrastructure without burying business policy in the delivery layer.",
+    "p": 688
+  },
+  "solution": {
+    "text": "An application service orchestrates the workflow and delegates domain decisions to the model. Surrounding infrastructure handles transactions and other technical concerns.",
+    "p": 698
+  },
+  "tradeoff": {
+    "text": "A service offers a clear boundary for a complete use case, but a monolithic service can accumulate cross-cutting code. Pipelines can separate reusable concerns at the cost of indirection.",
+    "p": 701
+  },
+  "sections": [
+    {
+      "title": "Validate technical request shape",
+      "text": "The service checks that NewAccount data is in a usable format before asking the domain to act. A well-formed request can still be rejected by a domain rule.",
+      "p": 690
+    },
+    {
+      "title": "Translate a domain rejection for the caller",
+      "text": "A referrer with an outstanding balance can be rejected by the domain. The application maps that rejection to an external error and leaves the transaction ineligible for completion.",
+      "p": 693
+    },
+    {
+      "title": "Orchestrate a referral",
+      "text": "RecommendAFriendService retrieves the referrer, creates the friend through CustomerDirectory and invokes RecommendAFriendPolicy. The application then marks the transaction ready to complete.",
+      "p": 698
+    },
+    {
+      "title": "Transactions and errors",
+      "text": "Complete marks the scope ready to commit. The scope’s disposal is where the transaction can finish. The rejection path skips Complete, so disposal rolls back participating changes. A log statement before disposal does not demonstrate commit.",
+      "p": 693
+    },
+    {
+      "title": "Composition and framework integration",
+      "text": "The chapter considers controller integration, reusable command processors, and a pipeline. They can isolate authentication, validation, or logging from use-case-specific work, but increase the number of components one must trace.",
+      "p": 702
+    },
+    {
+      "title": "Test outcomes at the boundary",
+      "text": "The referral test uses a real CustomerDirectory with an in-memory database and stubs email. It can exercise coordination and verify the emailer call. Run a small set of end-to-end cases against a real database to exercise the storage behavior that substitute leaves open.",
+      "p": 711
+    }
+  ],
+  "takeaways": [
+    {
+      "text": "Trace each application service step and ask which decision belongs to domain policy versus infrastructure.",
+      "p": 698
+    },
+    {
+      "text": "Test observable business outcomes with real collaborators where practical, and state which external effects are only stubbed.",
+      "p": 711
+    }
+  ],
+  "diagram": {
+    "title": "Referral use case",
+    "p": 690,
+    "nodes": [
+      {
+        "id": "request",
+        "label": "Request",
+        "detail": "The service receives the referral and account details.",
+        "p": 690
+      },
+      {
+        "id": "directory",
+        "label": "Directory",
+        "detail": "CustomerDirectory retrieves the referrer and adds the friend.",
+        "p": 698
+      },
+      {
+        "id": "policy",
+        "label": "Policy",
+        "detail": "RecommendAFriendPolicy applies the business policy to both customers.",
+        "p": 698
+      },
+      {
+        "id": "commit",
+        "label": "Commit",
+        "detail": "Complete marks the work ready to commit. Disposal of the scope determines the transaction outcome.",
+        "p": 698
+      }
+    ],
+    "edges": [
+      {
+        "from": "request",
+        "to": "directory",
+        "label": "load/create"
+      },
+      {
+        "from": "directory",
+        "to": "policy",
+        "label": "apply"
+      },
+      {
+        "from": "policy",
+        "to": "commit",
+        "label": "complete"
+      }
+    ]
+  },
+  "code": {
+    "title": "Coordinate referral policy",
+    "origin": "Chapter 25, Listing 25-9, p. 698. Shortened excerpt of RecommendAFriendService. The before panel is authored.",
+    "before": {
+      "label": "Original counterexample",
+      "code": "var referrer = customerDirectory.Find(referrerId);\nvar friend = customerDirectory.Add(friendsAccountDetails);\nreferrer.Balance += 50;\nfriend.Balance += 50;\ntransaction.Complete();",
+      "p": 698
+    },
+    "after": {
+      "label": "Shortened book excerpt",
+      "code": "Customer referrer = customerDirectory.Find(referrerId);\nCustomer friend = customerDirectory.Add(friendsAccountDetails);\nRecommendAFriendPolicy.Apply(referrer, friend);\ntransaction.Complete();\nlogger.Debug(\"Successful friend recommendation\");",
+      "p": 698
+    },
+    "annotations": [
+      {
+        "side": "before",
+        "line": 3,
+        "text": "The invented service hard-codes a business reward and obscures the referral policy.",
+        "p": 698
+      },
+      {
+        "side": "after",
+        "line": 1,
+        "text": "The repository finds the existing referrer.",
+        "p": 698
+      },
+      {
+        "side": "after",
+        "line": 3,
+        "text": "The domain policy applies the referral rules.",
+        "p": 698
+      },
+      {
+        "side": "after",
+        "line": 4,
+        "text": "Complete marks the work as ready to commit. TransactionScope finishes on disposal, so this call alone is not proof that the write reached storage.",
+        "p": 698
+      }
+    ]
+  },
+  "quiz": [
+    {
+      "prompt": "What is the service responsible for in the referral example?",
+      "options": [
+        "Coordinating directory and policy operations for the use case",
+        "Replacing every domain rule with controller conditions",
+        "Generating the entire reporting model"
+      ],
+      "correct": 0,
+      "explanation": "The service retrieves and creates customers and delegates the referral policy. It also handles transaction and infrastructure concerns.",
+      "p": 698
+    },
+    {
+      "prompt": "What does the in-memory database test prove?",
+      "options": [
+        "Production database transactions and delivery of real email",
+        "The referral workflow against the in-memory store and the expected call to the email stub.",
+        "Only that a mock method was called"
+      ],
+      "correct": 1,
+      "explanation": "Using a real CustomerDirectory tests its interaction with the service. The stub can verify the emailer call. The chapter recommends end-to-end checks against a real database for actual storage behavior.",
+      "p": 711
+    },
+    {
+      "prompt": "A referral must be rejected when a domain rule fails. Where should the decision live?",
+      "options": [
+        "In CSS validation alone",
+        "Inside a generic logging processor",
+        "In domain policy, with the application service translating the result for its client"
+      ],
+      "correct": 2,
+      "explanation": "The domain defines the referral rule. The service can translate the domain rejection and avoid completing the transaction.",
+      "p": 693,
+      "dilemma": true
+    }
+  ],
+  "terms": [
+    {
+      "term": "Application service",
+      "definition": "An application boundary that coordinates domain and infrastructure to fulfill a use case.",
+      "p": 698
+    },
+    {
+      "term": "Command processor",
+      "definition": "A component responsible for processing a command, which can be composed with other processors.",
+      "p": 702
+    },
+    {
+      "term": "Domain policy",
+      "definition": "A domain concept that expresses a business decision such as the referral policy.",
+      "p": 698
+    }
+  ],
+  "workshop": {
+    "tables": [
+      {
+        "title": "Three ways to expose a referral outcome",
+        "columns": [
+          "Design in the book",
+          "Where the decision lives",
+          "What the caller can observe",
+          "Failure to guard against"
+        ],
+        "rows": [
+          [
+            "Command processor with decorators",
+            "The use-case processor delegates to the referral policy. Outer processors handle concerns such as logging and transactions.",
+            "A void return only carries the failure information that the wrappers propagate.",
+            "An inner “after” log can occur before the outer commit. A catch that consumes the failure hides it from the caller."
+          ],
+          [
+            "Policy events with local subscribers",
+            "The policy raises ReferralAccepted or ReferralRejected. The service subscribes to both before applying the command.",
+            "A handler can react to the local event during the call. The sample supplies no durable queue receipt.",
+            "A callback that sends email before persistence succeeds can notify a customer about an award that never commits."
+          ],
+          [
+            "Request/reply DTO",
+            "The policy still decides. The application service maps the result to a response model the caller understands.",
+            "A response can distinguish an accepted referral from a business refusal. A claim of persistence also needs the outer commit outcome.",
+            "Translating a storage failure into a policy refusal misleads the caller about whether changing the referral would help."
+          ]
+        ],
+        "pages": [
+          702,
+          703,
+          704,
+          705,
+          706,
+          707,
+          708
+        ]
+      }
+    ],
+    "examples": [
+      {
+        "title": "Trace the wrappers through a failed commit",
+        "steps": [
+          "The book wires the use-case processor inside logging and logging inside the transaction. On entry, the transaction starts before the first log. On return, the second log runs before the attempted commit.",
+          "Authored failure case: the policy accepts a referral and the inner handler returns. The outer commit fails and rollback is confirmed. An enlisted reward write disappears even if the inner log survives.",
+          "Listing 25-17 sketches rollback in a catch and shows no rethrow. Give the caller an explicit storage-failure path. Test a policy refusal and a successful commit as two separate controls, then check stored balances with a fresh read."
+        ],
+        "pages": [
+          702,
+          703,
+          704,
+          711,
+          712
+        ],
+        "code": "Transaction(Logging(Referral))\n  begin → log entry → apply policy → log return → try commit\n  commit fails → roll back → report the storage outcome",
+        "listings": [
+          "25-16",
+          "25-17",
+          "25-18"
+        ]
+      },
+      {
+        "title": "Choose the return contract independently of the wrapper order",
+        "steps": [
+          "If checkout needs the actual referral decision now, translate the policy result into the request/reply response. Logging can still wrap the handler.",
+          "If another component reacts to the outcome, the local policy event supplies that notification point. If the requirement changes to accepting work for later processing, define a durable handoff and a way to discover the final result. A C# subscription alone supplies neither."
+        ],
+        "pages": [
+          705,
+          706,
+          707,
+          708
+        ],
+        "listings": [
+          "25-19",
+          "25-20",
+          "25-21",
+          "25-22",
+          "25-23"
+        ]
+      }
+    ],
+    "dilemma": {
+      "id": "chapter-25-commit-reply-v1",
+      "prompt": "One referral may earn one award. The policy accepts it, a synchronous subscriber sends an acceptance email, and the inner processor logs its return. The outer commit times out. The primary store can resolve the outcome by request ID. A read replica has no award yet, and the client is retrying. Which response can the service defend?",
+      "options": [
+        "Report the award as accepted using the email receipt. Reconcile the log with the balance and add any missing reward afterward.",
+        "Mark it pending. Check the primary by the original request ID before confirming the award or retrying with that ID.",
+        "Treat absence on the replica as rollback. Run the eligibility policy again with a fresh request ID to get a definite result."
+      ],
+      "correct": 1,
+      "explanation": "The email and inner log precede the commit, and the replica may lag. A committed write with a lost acknowledgment and a failed write both fit the observations. The primary’s terminal result for the request distinguishes them. Preserve that identity across a retry to protect the one-award rule. Only the policy can establish ineligibility. A confirmed rollback would support reporting a storage failure immediately.",
+      "pages": [
+        693,
+        703,
+        704,
+        706,
+        707
+      ]
+    }
+  }
+}

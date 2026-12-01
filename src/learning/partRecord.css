@@ -1,0 +1,19 @@
+.academy-dialog.part-record-dialog { inset: 0 0 0 auto; margin: 0; width: min(560px, 100vw); height: 100dvh; max-height: 100dvh; }
+.part-record-dialog .dialog-sheet { height: 100%; max-height: 100dvh; border-radius: 12px 0 0 12px; }
+.part-record-head { border-bottom: 1px solid var(--line); }
+.part-record-head p { font-size: 11px; font-weight: 700; letter-spacing: .09em; }
+.part-record-head span { display: block; margin-top: 7px; font-size: 14px; }
+.part-record-close { border: 0; padding: 8px; background: transparent; color: inherit; cursor: pointer; }
+.part-record-body { padding: 18px 21px 24px; overflow-y: auto; flex: 1; }
+.part-record-modes { display: flex; gap: 8px; flex-wrap: wrap; }
+.part-record-modes button, .part-record-footer button { border: 1px solid var(--line); border-radius: 6px; padding: 9px 12px; background: var(--surface); color: inherit; font: inherit; cursor: pointer; }
+.part-record-modes button[aria-pressed="true"], .part-record-footer button { background: var(--pine); color: var(--surface); border-color: var(--pine); }
+.part-record-footer button:disabled { opacity: .5; cursor: not-allowed; }
+.part-record-prompt { margin: 16px 0; padding: 12px; background: var(--tint); color: var(--pine); border-radius: 6px; line-height: 1.5; }
+.part-record-field { display: block; margin: 16px 0 0; font-size: 14px; font-weight: 650; }
+.part-record-field span { display: block; margin-bottom: 6px; }
+.part-record-field textarea, .part-record-field select { display: block; width: 100%; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); color: var(--ink); padding: 10px; font: inherit; font-weight: 400; }
+.part-record-field textarea { min-height: 82px; resize: vertical; line-height: 1.5; }
+.part-record-dialog button:focus-visible, .part-record-field textarea:focus-visible, .part-record-field select:focus-visible { outline: 3px solid #699d77; outline-offset: 2px; }
+.part-record-footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 21px; border-top: 1px solid var(--line); font-size: 13px; }
+@media (max-width: 600px) { .part-record-dialog .dialog-sheet { border-radius: 0; } .part-record-body { padding: 14px; } .part-record-footer { padding: 12px 14px; } }

@@ -1,0 +1,193 @@
+{
+  "id": 20,
+  "subtitle": "Hide complex creation behind a domain operation",
+  "problem": {
+    "text": "An application service that constructs BasketItem must know the basket’s internal representation, tax calculation and construction sequence. This leaks domain construction decisions into orchestration.",
+    "p": 470
+  },
+  "solution": {
+    "text": "Give Basket an Add(Product) operation that decides whether to increase an existing item or construct a new one. When creation is complex, a dedicated factory can encapsulate the steps.",
+    "p": 471
+  },
+  "tradeoff": {
+    "text": "A factory adds an indirection and needs a clear policy for reconstituting historical data that no longer satisfies today’s constraints. A repair workflow and a safe placeholder are different business choices.",
+    "p": 476
+  },
+  "sections": [
+    {
+      "title": "Move creation to the root",
+      "text": "Basket.Add receives a Product. If it is already present the example increments quantity. Otherwise it obtains a tax rate and adds a BasketItem. The application service no longer constructs the internal item.",
+      "p": 471
+    },
+    {
+      "title": "Separate complex construction",
+      "text": "When adding a new product, BasketItemFactory can encapsulate tax lookup and item assembly. This keeps changes to construction separate from Basket. A straightforward creation rule may already be expressed clearly by a constructor or aggregate method.",
+      "p": 472
+    },
+    {
+      "title": "Select a concrete type",
+      "text": "An Order requests a Courier without choosing the concrete type itself. CourierFactory checks delivery eligibility and supplies the suitable implementation. Return to this policy when a new courier handles a special class of consignment.",
+      "p": 473
+    },
+    {
+      "title": "Creation within an aggregate",
+      "text": "Basket.MoveToWishList creates a wish-list item and removes the corresponding basket item. Account can also act as a factory for an order when the account has enough credit.",
+      "p": 474
+    },
+    {
+      "title": "Reconstitution",
+      "text": "BasketFactory rebuilds a basket from BasketDTO. If the saved delivery option cannot be used for its items, the example replaces it with a non-chosen option so the user can select again. Another scenario might require an explicit repair workflow.",
+      "p": 476
+    }
+  ],
+  "takeaways": [
+    {
+      "text": "Ask whether the caller needs to understand the child object’s construction, or whether the root can express the business action.",
+      "p": 471
+    },
+    {
+      "text": "Specify what happens when stored data no longer matches current rules before implementing reconstitution.",
+      "p": 476
+    }
+  ],
+  "diagram": {
+    "title": "Hide complex creation behind a domain operation",
+    "p": 471,
+    "nodes": [
+      {
+        "id": "client",
+        "label": "Application",
+        "detail": "The application service retrieves the basket and coordinates the use case.",
+        "p": 471
+      },
+      {
+        "id": "basket",
+        "label": "Basket",
+        "detail": "Basket owns Add(Product) and the internal item collection.",
+        "p": 471
+      },
+      {
+        "id": "factory",
+        "label": "Factory",
+        "detail": "A dedicated factory can calculate the tax rate and construct an item.",
+        "p": 472
+      },
+      {
+        "id": "item",
+        "label": "Basket item",
+        "detail": "The item captures the product and tax information needed by the basket.",
+        "p": 470
+      }
+    ],
+    "edges": [
+      {
+        "from": "client",
+        "to": "basket",
+        "label": "calls Add"
+      },
+      {
+        "from": "basket",
+        "to": "factory",
+        "label": "delegates creation"
+      },
+      {
+        "from": "factory",
+        "to": "item",
+        "label": "creates"
+      }
+    ]
+  },
+  "code": {
+    "title": "Move construction behind Basket",
+    "origin": "Chapter 20, Listings 20-1 and 20-2, pp. 470–471. Shortened C# adaptations omit service wrappers and normalize the quantity method’s spelling.",
+    "before": {
+      "label": "Adapted from Listing 20-1",
+      "code": "var rate = TaxRateService.ObtainTaxRateFor(product.Id, country.Id);\nvar item = new BasketItem(rate, product.Id, product.price);\nbasket.Add(item);",
+      "p": 470
+    },
+    "after": {
+      "label": "Faithful shortened C# adaptation",
+      "code": "if (Contains(product))\n    GetItemFor(product).IncreaseItemQuantityBy(1);\nelse\n{\n    var rate = TaxRateService.ObtainTaxRateFor(product.Id, country.Id);\n    var item = new BasketItem(rate, product.Id, product.price);\n    _items.Add(item);\n}",
+      "p": 471
+    },
+    "annotations": [
+      {
+        "side": "before",
+        "line": 2,
+        "text": "The caller knows how an internal BasketItem is assembled.",
+        "p": 470
+      },
+      {
+        "side": "after",
+        "line": 1,
+        "text": "Basket distinguishes a product already present.",
+        "p": 471
+      },
+      {
+        "side": "after",
+        "line": 2,
+        "text": "An existing item has its quantity increased.",
+        "p": 471
+      },
+      {
+        "side": "after",
+        "line": 7,
+        "text": "Basket constructs and adds its own child. Its public change operation can enforce collection rules as well as hide assembly.",
+        "p": 471
+      }
+    ]
+  },
+  "quiz": [
+    {
+      "prompt": "Why place Add(Product) on Basket?",
+      "options": [
+        "To let the root manage its internal item representation.",
+        "To require callers to manipulate its list.",
+        "To eliminate the need for a domain model."
+      ],
+      "correct": 0,
+      "explanation": "The root controls its collection and hides construction details.",
+      "p": 471
+    },
+    {
+      "prompt": "When is a dedicated factory a useful candidate?",
+      "options": [
+        "When every constructor must call a database.",
+        "When construction includes complex decisions or collaborators.",
+        "Whenever an object has a name."
+      ],
+      "correct": 1,
+      "explanation": "The example extracts item creation and tax lookup to a factory.",
+      "p": 472
+    },
+    {
+      "prompt": "An old delivery option no longer applies to the restored basket. What does the chapter’s example do?",
+      "options": [
+        "Silently use the invalid option.",
+        "Always delete the basket.",
+        "Restore it with a non-chosen option so the user can choose."
+      ],
+      "correct": 2,
+      "explanation": "The example chooses a placeholder. Other domains may need a repair workflow.",
+      "p": 476,
+      "dilemma": true
+    }
+  ],
+  "terms": [
+    {
+      "term": "Factory",
+      "definition": "An operation or object that encapsulates construction decisions and steps.",
+      "p": 472
+    },
+    {
+      "term": "Factory method",
+      "definition": "A method that creates an object in the context of an existing domain object.",
+      "p": 474
+    },
+    {
+      "term": "Reconstitution",
+      "definition": "Rebuilding an existing object from persisted state while considering current invariants.",
+      "p": 476
+    }
+  ]
+}

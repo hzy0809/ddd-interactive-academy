@@ -1,0 +1,187 @@
+{
+  "id": 3,
+  "subtitle": "Invest modeling effort where the business differentiates",
+  "problem": {
+    "text": "A large domain has more needs than a team can model deeply, and one universal model can become excessively complex or generic.",
+    "p": 32
+  },
+  "solution": {
+    "text": "Distill core, supporting and generic subdomains using the business strategy, then concentrate scarce talent on the core.",
+    "p": 34
+  },
+  "tradeoff": {
+    "text": "Buying or leaving a simpler implementation in a non-core area saves effort, but it still needs a boundary and integration that protect the core.",
+    "p": 38
+  },
+  "sections": [
+    {
+      "title": "Start with the business reason",
+      "text": "A domain vision statement captures the business goal, central value and reason for writing the software. Keep it visible so decisions about effort are tied to the strategy rather than the most interesting technology.",
+      "p": 33
+    },
+    {
+      "title": "Classify in context",
+      "text": "Core domains provide differentiation. Supporting domains enable the core, while generic domains meet common needs and may be purchased. In this auction, the bidding mechanism is core and account registration supports it.",
+      "p": 34
+    },
+    {
+      "title": "The answer can change",
+      "text": "Email can be a generic service for one company and central to another whose value depends on targeted offers. Classification follows the business strategy, not a permanent label attached to a technology.",
+      "p": 37
+    },
+    {
+      "title": "Protect legacy, grow the product",
+      "text": "Work on the core as an evolving product. A legacy supporting area can remain behind a bounded interface. Revisit the choice when value or change pressure shifts.",
+      "p": 39
+    }
+  ],
+  "takeaways": [
+    {
+      "text": "Write the business reason for building the product and use it to challenge a proposed core classification.",
+      "p": 33
+    },
+    {
+      "text": "Reclassify a capability when the competitive strategy changes, then adjust investment.",
+      "p": 37
+    }
+  ],
+  "diagram": {
+    "title": "Direct effort by business value",
+    "p": 34,
+    "nodes": [
+      {
+        "id": "vision",
+        "label": "Vision",
+        "detail": "The domain vision states the value and business goal.",
+        "p": 33
+      },
+      {
+        "id": "core",
+        "label": "Core",
+        "detail": "Core domains distinguish the product and justify investment.",
+        "p": 34
+      },
+      {
+        "id": "support",
+        "label": "Supporting",
+        "detail": "Supporting domains enable the core without defining the offering.",
+        "p": 37
+      },
+      {
+        "id": "generic",
+        "label": "Generic",
+        "detail": "Generic needs can often be met by existing products.",
+        "p": 37
+      }
+    ],
+    "edges": [
+      {
+        "to": "core",
+        "label": "identifies",
+        "from": "vision"
+      },
+      {
+        "to": "core",
+        "label": "enables",
+        "from": "support"
+      },
+      {
+        "to": "core",
+        "label": "serves",
+        "from": "generic"
+      }
+    ]
+  },
+  "code": {
+    "title": "Spend detail on the differentiating rule",
+    "origin": "Original counterexample followed by Chapter 5, Listing 5-2, p. 66, a shortened BidOnAuction.Execute excerpt. Chapter 3, pp. 34–35 uses the auction domain for distillation.",
+    "before": {
+      "label": "Original counterexample · missing cases",
+      "p": 64,
+      "code": "public void PlaceBidFor(Bid bid)\n{\n    WinningBid = bid;\n}"
+    },
+    "after": {
+      "label": "Book excerpt · bidding transaction",
+      "p": 66,
+      "code": "if (IsFirstBid(auctionId))\n    PlaceFirstBid(auctionId, bidderId, amount, timeOfBid);\nelse if (IsIncreasingMaximimBid(auctionId, amount, bidderId))\n    IncreaseMaximumBidTo(amount);\nelse if (CanMeetOrExceedBidIncrement(amount))\n    UpdatePrice(auctionId, bidderId, amount, timeOfBid);"
+    },
+    "annotations": [
+      {
+        "side": "before",
+        "line": 3,
+        "text": "This invented shortcut loses the cases in the book's bidding example. Decide how much care the capability warrants from its business importance.",
+        "p": 34
+      },
+      {
+        "side": "after",
+        "line": 3,
+        "text": "The listing distinguishes a raised maximum from a first bid. Its identifier spells the word “Maximim”.",
+        "p": 66
+      },
+      {
+        "side": "after",
+        "line": 5,
+        "text": "The increment is checked before the price is updated.",
+        "p": 66
+      }
+    ]
+  },
+  "quiz": [
+    {
+      "prompt": "What makes a subdomain core?",
+      "options": [
+        "It uses the newest framework",
+        "It contributes the product's distinguishing business value",
+        "It has the most database tables"
+      ],
+      "correct": 1,
+      "explanation": "The core is identified through the business strategy and the value that distinguishes the offering.",
+      "p": 34
+    },
+    {
+      "prompt": "How should a team classify email functionality?",
+      "options": [
+        "Generic in every company",
+        "Core in every company",
+        "By its contribution to this business's strategy"
+      ],
+      "correct": 2,
+      "explanation": "The book contrasts ordinary email infrastructure with a business whose targeted offers make sophisticated email central.",
+      "p": 37
+    },
+    {
+      "prompt": "A legacy support function works and changes rarely. What is a proportionate next move?",
+      "options": [
+        "Keep it behind a clear boundary while investing in the core",
+        "Rewrite it before touching the core",
+        "Let its internal model dictate all core terminology"
+      ],
+      "correct": 0,
+      "explanation": "The chapter permits a bounded legacy area and explicit integration rather than requiring universal redesign.",
+      "p": 39,
+      "dilemma": true
+    }
+  ],
+  "terms": [
+    {
+      "term": "Core domain",
+      "definition": "The area that differentiates the product and warrants the greatest investment.",
+      "p": 34
+    },
+    {
+      "term": "Supporting domain",
+      "definition": "A subdomain that enables the core without itself defining the offering.",
+      "p": 37
+    },
+    {
+      "term": "Generic domain",
+      "definition": "A common business capability that may be purchased or implemented simply.",
+      "p": 37
+    },
+    {
+      "term": "Domain vision statement",
+      "definition": "A concise statement of the business goal and value central to the software.",
+      "p": 33
+    }
+  ]
+}

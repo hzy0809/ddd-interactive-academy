@@ -1,0 +1,375 @@
+{
+  "id": 12,
+  "subtitle": "Prevent a retry from repeating completed work",
+  "problem": {
+    "text": "An OrderCreated handler charges a card and then saves payment details. A database failure can return the message and repeat the charge.",
+    "p": 208
+  },
+  "solution": {
+    "text": "After charging, send RecordPaymentAttempt across the messaging gateway. A separate handler persists the result and publishes acceptance.",
+    "p": 210
+  },
+  "tradeoff": {
+    "text": "The split isolates a later database failure, but external effects and message delivery still require careful failure and duplicate handling. The demo uses a dummy provider.",
+    "p": 211
+  },
+  "sections": [
+    {
+      "title": "Orders and subscriptions",
+      "text": "The NServiceBus example sends PlaceOrder to Sales, publishes OrderCreated, and lets Billing react. Commands request work. Events announce facts that interested subscribers can process.",
+      "p": 201
+    },
+    {
+      "title": "Failure after payment",
+      "text": "In Listing 12-9 the card charge precedes saving payment details. If the save fails, retrying the entire message can charge the customer again.",
+      "p": 208
+    },
+    {
+      "title": "What the gateway isolates",
+      "text": "Listing 12-11 sends RecordPaymentAttempt locally. Listing 12-12 saves the attempt and publishes PaymentAccepted for accepted outcomes. Once the command is durable, a database failure during the second handler can be retried without calling the card provider again.",
+      "p": 212
+    },
+    {
+      "title": "A charge can succeed before you record that it did",
+      "text": "The chapter recommends a unique payment reference for duplicate processing. Use a stable attempt identifier when the provider supports it. If the provider times out after accepting a charge and the caller cannot establish the outcome, reconcile before trying a new charge. The sample provider is a stub, so those behaviors require separate verification.",
+      "p": 184
+    },
+    {
+      "title": "A second messaging implementation",
+      "text": "Mass Transit configures MSMQ and subscribes an OrderCreated handler in code. Its example prints the event details. The contrast is how a bus and handler are wired, and the sample does not exercise an external payment provider.",
+      "p": 239
+    },
+    {
+      "title": "Message evolution",
+      "text": "The chapter introduces versioned OrderCreated events as message formats evolve so producers and consumers can be changed with compatibility in mind.",
+      "p": 229
+    }
+  ],
+  "takeaways": [
+    {
+      "text": "Trace failure after each external effect and each persistence step. A retry boundary is a business decision.",
+      "p": 208
+    },
+    {
+      "text": "Keep message contracts and subscriptions explicit when separate contexts evolve.",
+      "p": 229
+    }
+  ],
+  "diagram": {
+    "title": "E-commerce message flow",
+    "p": 204,
+    "nodes": [
+      {
+        "id": "order",
+        "label": "Order",
+        "detail": "Sales publishes OrderCreated to interested consumers.",
+        "p": 204
+      },
+      {
+        "id": "charge",
+        "label": "Charge",
+        "detail": "Billing asks the payment provider to charge the card.",
+        "p": 210
+      },
+      {
+        "id": "record",
+        "label": "Record",
+        "detail": "A local RecordPaymentAttempt command carries the outcome.",
+        "p": 211
+      },
+      {
+        "id": "accept",
+        "label": "Accept",
+        "detail": "The handler records the attempt and publishes PaymentAccepted for an accepted result.",
+        "p": 212
+      }
+    ],
+    "edges": [
+      {
+        "from": "order",
+        "to": "charge",
+        "label": "handle"
+      },
+      {
+        "from": "charge",
+        "to": "record",
+        "label": "send local"
+      },
+      {
+        "from": "record",
+        "to": "accept",
+        "label": "persist"
+      }
+    ]
+  },
+  "code": {
+    "title": "Separate the provider call from recording its outcome",
+    "origin": "Chapter 12, Listing 12-9, p. 208, and Listings 12-11 and 12-12, pp. 210–212. Shortened C# adaptations show the relevant branches and handlers.",
+    "before": {
+      "label": "Single handler adapted from Listing 12-9",
+      "code": "var conf = PaymentProvider.ChargeCreditCard(cardDetails, message.Amount);\nif (conf.Status == PaymentStatus.Accepted)\n{\n    Database.SavePaymentDetails(conf);\n    Bus.Publish(new PaymentAccepted { OrderId = message.OrderId });\n}",
+      "p": 208
+    },
+    "after": {
+      "label": "Faithful shortened adaptation",
+      "code": "void HandleOrderCreated(OrderCreated order)\n{\n    var cardDetails = Database.GetCardDetailsFor(order.UserId);\n    var conf = PaymentProvider.ChargeCreditCard(cardDetails, order.Amount);\n    Bus.SendLocal(new RecordPaymentAttempt {\n        OrderId = order.OrderId, Status = conf.Status\n    });\n}\n\nvoid HandleRecordPaymentAttempt(RecordPaymentAttempt attempt)\n{\n    Database.SavePaymentAttempt(attempt.OrderId, attempt.Status);\n    if (attempt.Status == PaymentStatus.Accepted)\n        Bus.Publish(new PaymentAccepted { OrderId = attempt.OrderId });\n}",
+      "p": 210
+    },
+    "annotations": [
+      {
+        "side": "before",
+        "line": 4,
+        "text": "A database failure here can redeliver OrderCreated, so the same handler can charge the card again.",
+        "p": 208
+      },
+      {
+        "side": "after",
+        "line": 5,
+        "text": "SendLocal sends the result to the same host. Only once the command is durably handed off can recording be retried independently; a crash before then can replay the provider call.",
+        "p": 211
+      },
+      {
+        "side": "after",
+        "line": 12,
+        "text": "A retry of this handler can repeat the save, but it has no call to the payment provider. Make repeated recording safe for the same payment reference.",
+        "p": 212
+      },
+      {
+        "side": "after",
+        "line": 13,
+        "text": "Only an accepted status triggers PaymentAccepted. A rejection is a separate business outcome.",
+        "p": 212
+      }
+    ]
+  },
+  "quiz": [
+    {
+      "prompt": "Why is the original payment handler risky?",
+      "options": [
+        "Payment details are read before the charge",
+        "A failed save can retry a charge that already succeeded",
+        "An event cannot contain an order ID"
+      ],
+      "correct": 1,
+      "explanation": "The book’s failure scenario repeats the entire OrderCreated handler after the charge succeeded and the database write failed.",
+      "p": 208
+    },
+    {
+      "prompt": "What does SendLocal do in the example?",
+      "options": [
+        "Sends a command to the same NServiceBus host",
+        "Publishes an HTTP endpoint",
+        "Calls the payment provider again"
+      ],
+      "correct": 0,
+      "explanation": "The local host searches for a handler for the sent command. It is distinct from the provider call.",
+      "p": 211
+    },
+    {
+      "prompt": "The provider accepted a charge and RecordPaymentAttempt was durably handed off. Recording now fails. Which retry claim follows?",
+      "options": [
+        "OrderCreated must charge again before recording can retry.",
+        "SendLocal makes the provider charge safe to repeat.",
+        "Recording can retry without another provider call."
+      ],
+      "correct": 2,
+      "explanation": "Before durable handoff, OrderCreated may replay and charge again; use a verified provider idempotency contract for the same persisted attempt or reconcile before a new charge. After durable handoff, RecordPaymentAttempt retries recording without a provider call, but repeated recording must still be safe. The book uses a dummy provider.",
+      "p": 210,
+      "dilemma": true
+    }
+  ],
+  "terms": [
+    {
+      "term": "Command",
+      "definition": "A message requesting that a particular action be performed.",
+      "p": 200
+    },
+    {
+      "term": "Event",
+      "definition": "A message describing something that happened and can be observed by subscribers.",
+      "p": 204
+    },
+    {
+      "term": "Messaging gateway",
+      "definition": "A message-based boundary that separates unreliable external interaction from later processing.",
+      "p": 208
+    },
+    {
+      "term": "At-least-once delivery",
+      "definition": "A delivery model with retries after failure or missing acknowledgement, so processing needs an explicit duplicate policy.",
+      "p": 184
+    }
+  ],
+  "decision": {
+    "steps": [
+      {
+        "prompt": "A provider accepts a card charge, then the process crashes before RecordPaymentAttempt is durably captured. In a second case, the command is durably handed off, but recording the attempt fails. Which handler can replay in each case, and what would make any repeat provider call safe?",
+        "rubric": [
+          "Before durable handoff, replay of OrderCreated can invoke the provider again even though the charge was accepted.",
+          "After durable handoff, retrying RecordPaymentAttempt can repeat the recording but does not call the provider; repeated recording still needs safe handling.",
+          "For another provider call, use the same persisted attempt and an effective provider idempotency key within its documented scope and retention, or reconcile the accepted outcome before any new charge. Verify the provider contract; the book’s dummy provider proves neither."
+        ]
+      }
+    ],
+    "pages": [
+      184,
+      208,
+      210,
+      211,
+      212
+    ]
+  },
+  "workshop": {
+    "tables": [
+      {
+        "title": "Derived rollout comparison for the book’s NServiceBus versioning example",
+        "columns": [
+          "Stage",
+          "Sales publication",
+          "Shipping contract",
+          "Billing contract"
+        ],
+        "rows": [
+          [
+            "Before rollout",
+            "Publishes OrderCreated (V1).",
+            "Accepts V1 and uses the original single-address rule.",
+            "Uses the base OrderCreated handler."
+          ],
+          [
+            "Shipping first",
+            "Still publishes V1.",
+            "Deploy a transition consumer that accepts V1 and V2. Resolve a V1 address only through the agreed legacy rule. Subscribe to V2 at the Sales publisher.",
+            "Keep the existing deployment. Prove that an unchanged Billing endpoint can consume a V2 canary through its base subscription."
+          ],
+          [
+            "Sales cutover",
+            "Publishes one OrderCreated_V2 for each new order with its selected AddressId.",
+            "Reads the V2 address ID and still accepts delayed V1. A local address record supplies the actual address.",
+            "Continues to consume the base fields if polymorphic routing and deserialization pass the canary."
+          ],
+          [
+            "Retire V1 handling",
+            "V2 remains the producer contract.",
+            "Remove the legacy path only after the final V1 delivery and replay obligation has expired or a supported migration can cover it.",
+            "Retains the same base behavior."
+          ]
+        ],
+        "pages": [
+          228,
+          229,
+          230,
+          231,
+          232
+        ]
+      },
+      {
+        "title": "Derived comparison of how Shipping acquires the selected address",
+        "columns": [
+          "Design",
+          "What Shipping needs at dispatch",
+          "Cost or failure to test"
+        ],
+        "rows": [
+          [
+            "HTTP query to Sales",
+            "The Sales endpoint and its data must be available when Shipping needs the address.",
+            "A Sales outage can stall dispatch. Verify that the query would return the address chosen for this order."
+          ],
+          [
+            "Address copied into PaymentAccepted",
+            "Billing must be able to supply the selected address alongside its payment fact.",
+            "Billing takes on another context’s data contract. Changes to address selection can propagate into Billing."
+          ],
+          [
+            "Local address copy joined by Shipping",
+            "The order selection, accepted payment and matching address record have reached local storage.",
+            "One fact may arrive late or be replayed. Define a stable address selection, retry or hold missing data, and verify one dispatch instruction."
+          ]
+        ],
+        "pages": [
+          216,
+          217,
+          218,
+          223,
+          224,
+          232
+        ]
+      }
+    ],
+    "examples": [
+      {
+        "title": "Roll out an address ID with a V1 message still in flight",
+        "steps": [
+          "Worked rollout adapted from the book. Sales emits order O-41 as V1 before deployment. The message reaches Billing, but Shipping’s copy is delayed. Introduce OrderCreated_V2 : OrderCreated with AddressId. The historical sample configures Shipping to receive the derived type from the Sales endpoint and replaces the Shipping handler with a V2 handler.",
+          "Check the printed configuration against the deployed endpoints. Listing 12-17 already shows a V2 mapping, although Listing 12-21 presents it as an update. Both printed type strings omit the Events segment of the message namespace. Verify both subscriptions in deployed configuration and actual delivery.",
+          "Deploy the transition consumer and its routing before changing Sales. In a production-like canary, deliver a real V1 wire message to upgraded Shipping, then deliver a V2 wire message to Shipping and the unchanged Billing deployment. Check one Shipping ingestion per delivery and one Billing business action per order. Test subscription, type resolution and serialization using the deployed transport and configuration. Class inheritance alone proves only the type relation.",
+          "Enable V2 publication for order O-42. Shipping records the AddressId supplied by Sales and uses the matching local address. Billing sees the base fields and carries out the existing payment flow when the historical polymorphic behavior is available. The book hard-codes the ID and leaves address ingestion as an exercise. In the adapted rollout, ingest the corresponding address fact, such as UserAddedAddress.",
+          "Release the delayed O-41 V1 copy after cutover. The V2-only handler does not accept this V1, and V1 has no AddressId. The transition uses an authorized legacy address rule tied to O-41 or holds the order for resolution. Re-deliver a V2 and verify that any overlap in base/derived handler registration creates no second business effect. Delay retiring V1 support until the permitted old-message replay window is covered."
+        ],
+        "listings": [
+          "12-17",
+          "12-19",
+          "12-20",
+          "12-21",
+          "12-22"
+        ],
+        "pages": [
+          222,
+          228,
+          229,
+          230,
+          231,
+          232
+        ]
+      },
+      {
+        "title": "Join early payment and late address in Shipping",
+        "steps": [
+          "Worked delivery sequence using invented IDs. Sources complete Sales order O-42 and Billing payment in the usual business order, but Shipping receives PaymentAccepted(O-42) first. Record the payment fact and wait. Listing 12-16 immediately looks up the order with Single, so missing local order data would throw. Its list can also contain duplicate orders and make Single fail.",
+          "Receive OrderCreated_V2(O-42, AddressId=A-7). Record the selection and wait because A-7 is missing locally. The book recommends delayed retry for an early payment. The adapted pseudocode below stores every fact with a durable recheck that runs after commit. The later arrival triggers a check too. Hold and surface an unresolved order when the operational deadline expires.",
+          "Receive UserAddedAddress(A-7) and recheck waiting orders by A-7. Schedule this address recheck even if no orders are waiting yet. Evaluate the committed facts and reserve one durable dispatch instruction with a uniqueness constraint on OrderId. If the provider confirms dispatch, publish ShippingArranged. Use a provider-supported stable dispatch reference or reconcile an ambiguous outcome before resubmission. The book’s provider stub always returns success.",
+          "Repeat with the address and order arriving first, then commit two final facts concurrently and replay payment and the order event. Each run should produce one instruction for the selected address, with zero instructions while any prerequisite is missing."
+        ],
+        "code": "on(fact):\n  transaction:\n    upsertFact(fact)\n    enqueueDurableRecheck(recheckKeyFor(fact))\n\nrecheck(key):  # after the source fact commits\n  for order in affectedOrders(key):\n    if order.paymentAccepted and selectedAddressAvailable(order):\n      insertDispatchIfAbsent(order.id, selectedAddress(order))",
+        "listings": [
+          "12-16",
+          "12-17",
+          "12-18",
+          "12-20"
+        ],
+        "pages": [
+          217,
+          218,
+          219,
+          220,
+          221,
+          222,
+          223,
+          224,
+          230,
+          231,
+          232
+        ]
+      }
+    ],
+    "dilemma": {
+      "id": "chapter-12-mixed-contracts-v1",
+      "prompt": "Sales must enable multiple delivery addresses this week without pausing orders. Billing’s deployed endpoint is frozen. Shipping can still get V1 retries for seven days, and buyers can edit their profiles after checkout. Shipping has a trusted checkout-time address snapshot for each V1 order. Which release sequence protects both billing and the selected address?",
+      "options": [
+        "Put a V1-to-V2 bridge on Shipping input using the current Sales customer address. Keep Billing on V1 by dual-publishing new orders until the backlog expires.",
+        "Keep both Shipping handlers and V1 checkout snapshots. Test V2 with frozen Billing, switch Sales, and retain V1 replay for seven days.",
+        "Drain visible V1 messages before switching to the book’s V2-only Shipping handler. Leave Billing on its base subscription and change Sales at the same cutover."
+      ],
+      "correct": 1,
+      "explanation": "The second plan preserves the chosen address for delayed V1 and requires proof that the frozen Billing contract still works. A current-profile bridge would be suitable only if the business promised to ship to the current profile address. Dual publication also needs a shared identity or isolated subscriber routing to keep Billing from reacting twice. A V2-only cutover can work after a proven final V1 delivery, including delayed retry and replay. An empty visible queue gives weaker evidence.",
+      "pages": [
+        228,
+        229,
+        230,
+        231,
+        232
+      ]
+    }
+  }
+}

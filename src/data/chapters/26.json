@@ -1,0 +1,444 @@
+{
+  "id": 26,
+  "subtitle": "Choose the reporting path for its coupling and freshness",
+  "problem": {
+    "text": "A report can need data and calculations spread over domain objects or even across contexts. Loading every object can be expensive and blur reporting with behavior.",
+    "p": 714
+  },
+  "solution": {
+    "text": "Choose between domain-based mapping, direct queries, denormalized views, event projections, and cross-context aggregation based on the report’s needs.",
+    "p": 720
+  },
+  "tradeoff": {
+    "text": "Direct queries give control over joins and data volume, but can duplicate business calculations. A precomputed view moves query work to updates, which adds a maintenance and freshness commitment.",
+    "p": 724
+  },
+  "sections": [
+    {
+      "title": "Build from the domain",
+      "text": "The dealership report maps domain objects and calculated targets and actuals to a view model. It reuses existing domain code quickly, but the per-dealership retrieval can produce an N+1 performance issue.",
+      "p": 716
+    },
+    {
+      "title": "Expose a report shape without opening domain fields",
+      "text": "The dealership mediator receives targets and actuals into a view model without giving reporting callers arbitrary access to private domain state. It adds an interface and mapping layer. Reuse existing getters when they already express useful domain properties, or prefer a direct read when this report needs tight query control.",
+      "p": 720
+    },
+    {
+      "title": "Query the store directly",
+      "text": "The Dapper loyalty query can select and join just the fields the report needs. If it recomputes loyalty profit as a percentage of overall profit, a change to the definition can produce two different answers in the application. Decide whether to reuse the calculation or persist the result from its owner.",
+      "p": 724
+    },
+    {
+      "title": "Denormalize a frequently used report",
+      "text": "The loyalty view cache flattens data so the report can use a simple SELECT. Orders and registrations now have to keep the read view current. Measure whether the simpler reads will repay the write and maintenance costs, and state how stale the report may be.",
+      "p": 725
+    },
+    {
+      "title": "Project event streams",
+      "text": "The healthcare example links diagnoses into streams by diagnosis and month, then counts each stream. In parallel it links all diagnoses by month and counts those streams. The report divides the diagnosis count by the overall count for the same month; keep both counts at the same reporting cutoff.",
+      "p": 728
+    },
+    {
+      "title": "Combine bounded contexts",
+      "text": "A record-label report combines streaming and download totals in a UI. For broader analysis, a separate reporting context can subscribe to events from multiple contexts and maintain its own data store. That increases integration and update responsibilities.",
+      "p": 734
+    },
+    {
+      "title": "Choose according to the report’s actual boundary",
+      "text": "Use each source context’s own definitions before combining data. A one-off record-label comparison can combine downloads and streams in the UI or on the server. A reporting context earns its extra local store and subscriptions when repeated analysis needs data from many contexts.",
+      "p": 734
+    }
+  ],
+  "takeaways": [
+    {
+      "text": "Measure report access patterns and keep the view model distinct from transactional domain objects.",
+      "p": 716
+    },
+    {
+      "text": "For cross-context reports specify ownership and how late or missing updates affect the reported result.",
+      "p": 735
+    }
+  ],
+  "diagram": {
+    "title": "Diagnosis reporting projection",
+    "p": 726,
+    "nodes": [
+      {
+        "id": "diagnoses",
+        "label": "Diagnoses",
+        "detail": "The source stream contains diagnosis events for the report.",
+        "p": 726
+      },
+      {
+        "id": "diagnosis_partition",
+        "label": "Diagnosis + month",
+        "detail": "DiagnosesByMonth links events to a stream for each diagnosis and month.",
+        "p": 728
+      },
+      {
+        "id": "diagnosis_count",
+        "label": "Diagnosis count",
+        "detail": "A projection counts events in each diagnosis-and-month stream.",
+        "p": 729
+      },
+      {
+        "id": "month_partition",
+        "label": "All by month",
+        "detail": "A parallel projection links all diagnosis events into month streams.",
+        "p": 730
+      },
+      {
+        "id": "month_count",
+        "label": "Monthly total",
+        "detail": "A projection counts all diagnoses in each month.",
+        "p": 730
+      },
+      {
+        "id": "report",
+        "label": "Report",
+        "detail": "For the same month and cutoff, divide the diagnosis count by the all-diagnoses count. Authored example: A is 2 of 5 (40%); after one B is included, A remains 2 of 6 (one third). Listing 26-18 returns zero for a zero denominator.",
+        "p": 732
+      }
+    ],
+    "edges": [
+      {
+        "from": "diagnoses",
+        "to": "diagnosis_partition",
+        "label": "link by diagnosis + month"
+      },
+      {
+        "from": "diagnosis_partition",
+        "to": "diagnosis_count",
+        "label": "count"
+      },
+      {
+        "from": "diagnoses",
+        "to": "month_partition",
+        "label": "link by month"
+      },
+      {
+        "from": "month_partition",
+        "to": "month_count",
+        "label": "count"
+      },
+      {
+        "from": "diagnosis_count",
+        "to": "report",
+        "label": "numerator"
+      },
+      {
+        "from": "month_count",
+        "to": "report",
+        "label": "denominator"
+      }
+    ]
+  },
+  "code": {
+    "title": "Map the domain result to a report",
+    "origin": "Chapter 26, Listing 26-3, p. 716. The adapted loop omits the enclosing report and the profit fields.",
+    "before": {
+      "label": "Original counterexample",
+      "code": "foreach (var id in dealershipIds)\n{\n    var dealership = repository.Get(id);\n    response.Add(dealership);\n}",
+      "p": 716
+    },
+    "after": {
+      "label": "Shortened C# adaptation of the book listing",
+      "code": "foreach (var id in dealershipIds)\n{\n    var dealership = repository.Get(id);\n    var targets = provider.Get(dealership, start, end);\n    var actuals = calculator.CalculateFor(dealership, start, end);\n    statuses.Add(new DealershipPerformanceStatus {\n        DealershipName = dealership.Name,\n        TotalRevenue = actuals.TotalRevenue,\n        TargetRevenue = targets.TargetRevenue });\n}",
+      "p": 716
+    },
+    "annotations": [
+      {
+        "side": "before",
+        "line": 4,
+        "text": "The invented response exposes domain objects directly rather than a report-specific shape.",
+        "p": 716
+      },
+      {
+        "side": "after",
+        "line": 3,
+        "text": "The per-ID retrieval is convenient but the book flags potential N+1 cost.",
+        "p": 716
+      },
+      {
+        "side": "after",
+        "line": 4,
+        "text": "The provider supplies the target values.",
+        "p": 716
+      },
+      {
+        "side": "after",
+        "line": 6,
+        "text": "Mapping creates a report-specific status instead of coupling the UI to the domain object.",
+        "p": 716
+      }
+    ]
+  },
+  "quiz": [
+    {
+      "prompt": "What does the dealership mapping trade?",
+      "options": [
+        "Reuse of existing domain code for potentially expensive per-item retrieval",
+        "An event store for immediate SQL schema independence",
+        "A distributed transaction for guaranteed freshness"
+      ],
+      "correct": 0,
+      "explanation": "The example maps domain values quickly and explicitly flags the potential N+1 cost of loading dealerships.",
+      "p": 716
+    },
+    {
+      "prompt": "What does linkTo do in the diagnosis projection?",
+      "options": [
+        "Deletes the original diagnosis event",
+        "Creates a reference to an existing event in a diagnosis-and-month stream",
+        "Immediately sends an email to every clinician"
+      ],
+      "correct": 1,
+      "explanation": "The projection links each event from the diagnoses stream to a partition stream. The linked event is not copied.",
+      "p": 728
+    },
+    {
+      "prompt": "In May, A accounts for 2 of 5 diagnoses. Include one more B before the cutoff. Which row now reports A’s count and the monthly total?",
+      "options": [
+        "3 of 6",
+        "2 of 5",
+        "2 of 6"
+      ],
+      "correct": 2,
+      "explanation": "The new B changes the all-diagnoses denominator, not the A numerator. Both counts refer to May at the same cutoff.",
+      "p": 730,
+      "dilemma": true
+    }
+  ],
+  "terms": [
+    {
+      "term": "View model",
+      "definition": "A report-oriented data shape decoupled from domain objects presented by the UI.",
+      "p": 716
+    },
+    {
+      "term": "Denormalized view cache",
+      "definition": "A precomputed report-specific copy that shifts work from reading to maintaining the view.",
+      "p": 725
+    },
+    {
+      "term": "Projection",
+      "definition": "A process that derives a reporting representation from events, such as monthly diagnosis streams.",
+      "p": 728
+    }
+  ],
+  "decision": {
+    "steps": [
+      {
+        "prompt": "In May, five diagnoses include two of A. Before the reporting cutoff, one further B diagnosis is included. What happens to A’s count and share, and why? Also consider June: eight diagnoses include three of C, then one more B is included before the cutoff. Define C’s row, how to obtain it, and how to handle an empty month.",
+        "rubric": [
+          "For May, A remains 2 while the total changes from 5 to 6, so its share changes from 2/5 (40%) to 2/6 (one third).",
+          "For June, C remains 3 while the total becomes 9: the share is 3/9 (one third), down from 3/8 (37.5%).",
+          "Use the same month and as-of cutoff for both counts. Accept a monthly total projection or an exhaustive, disjoint sum at that scope; state a zero-denominator policy (the book returns zero)."
+        ]
+      }
+    ],
+    "pages": [
+      726,
+      727,
+      728,
+      729,
+      730,
+      732,
+      733
+    ]
+  },
+  "workshop": {
+    "tables": [
+      {
+        "title": "Monthly loyalty report · book layout with authored values",
+        "columns": [
+          "Month",
+          "Points per dollar",
+          "Net profit (% of overall)",
+          "Sign-ups",
+          "Purchases (% of overall)"
+        ],
+        "rows": [
+          [
+            "Month A",
+            "1",
+            "20% ($20 / $100)",
+            "2",
+            "40% (2 / 5)"
+          ],
+          [
+            "Month B",
+            "2",
+            "30% ($9 / $30)",
+            "1",
+            "50% (5 / 10)"
+          ]
+        ],
+        "pages": [
+          721
+        ],
+        "sourceTable": "26-1"
+      },
+      {
+        "title": "Diagnosis report · the printed template leaves its measurements blank",
+        "columns": [
+          "Diagnosis",
+          "02/2014 · total",
+          "02/2014 · %",
+          "03/2014 · total",
+          "03/2014 · %",
+          "04/2014 · total",
+          "04/2014 · %",
+          "05/2014 · total",
+          "05/2014 · %"
+        ],
+        "rows": [
+          [
+            "Diagnosis A",
+            "—",
+            "—",
+            "—",
+            "—",
+            "—",
+            "—",
+            "—",
+            "—"
+          ],
+          [
+            "Diagnosis B",
+            "—",
+            "—",
+            "—",
+            "—",
+            "—",
+            "—",
+            "—",
+            "—"
+          ]
+        ],
+        "pages": [
+          726
+        ],
+        "sourceTable": "26-2"
+      },
+      {
+        "title": "Record-label totals by territory · book layout with an authored first row",
+        "columns": [
+          "Record label",
+          "North America",
+          "Europe",
+          "Asia"
+        ],
+        "rows": [
+          [
+            "Record label 1",
+            "140",
+            "Incomplete",
+            "0 (both sources returned zero)"
+          ],
+          [
+            "Record label 2",
+            "—",
+            "—",
+            "—"
+          ],
+          [
+            "Record label 3",
+            "—",
+            "—",
+            "—"
+          ]
+        ],
+        "pages": [
+          734
+        ],
+        "sourceTable": "26-3"
+      },
+      {
+        "title": "Compare two report designs against the same two months",
+        "columns": [
+          "Implementation",
+          "When the work happens",
+          "What can go wrong",
+          "Discriminating check"
+        ],
+        "rows": [
+          [
+            "Query orders directly",
+            "Group eligible purchases and all purchases by month at read time.",
+            "Querying only one month hides a denominator taken over the entire requested range.",
+            "Request A and B together, then separately. A must give 2/5 both ways."
+          ],
+          [
+            "Maintain monthly report rows",
+            "Update the monthly measures as data changes. Map the stored rows when reading.",
+            "A successful read can return stale measures after an order in a closed month is corrected.",
+            "At the same processed cutoff, compare the stored row with an independent monthly calculation."
+          ]
+        ],
+        "pages": [
+          721,
+          722,
+          724,
+          725,
+          726
+        ]
+      }
+    ],
+    "examples": [
+      {
+        "title": "Reconcile a monthly share across a two-month query",
+        "steps": [
+          "Use the authored inputs in the loyalty table. For A, 2 of 5 purchases came from the loyalty cohort and it contributed $20 of $100 net profit. For B, the figures are 5 of 10 and $9 of $30. Agree which members qualify on the transaction date and use the same cutoff for both counts.",
+          "Check the original SQL in Listing 26-7. Its outer query groups by month. Its two denominator subqueries use the entire requested date range. A one-month test hides the mismatch. Request both months: A’s purchase share would use 2/15 (13.33%) in place of 2/5 (40%).",
+          "Group numerator and denominator by the same month in the direct query, or store both monthly totals in the reporting projection. Listing 26-9 makes the read simpler and moves maintenance to writes. Compare the results on the same two months, including a month with no denominator; agree whether to display zero or “undefined”."
+        ],
+        "pages": [
+          721,
+          722,
+          723,
+          724,
+          725,
+          726
+        ],
+        "formula": "Monthly profit share = 100 × cohort net profit for the month / all net profit for that month. B: 100 × 9 / 30 = 30%.",
+        "code": "for each month m in the reporting window:\n    numerator   = purchases by eligible members in m\n    denominator = purchases by all customers in m\n    show percentage(numerator, denominator, agreedZeroPolicy)",
+        "listings": [
+          "26-7",
+          "26-9"
+        ]
+      },
+      {
+        "title": "Compose a territory total when one source is missing",
+        "steps": [
+          "For label 1 in North America, suppose Streaming returns 120 plays and Downloads returns 20 purchases for the same reporting window. Join by record-label identity and territory; the popularity total is 140.",
+          "For Europe, suppose Streaming returns 90 and Downloads times out. The final total is unknown. For Asia, two explicit zeroes establish a total of zero. The remaining dashes in the template stand for values that have not been supplied.",
+          "Figure 26-3 combines two answers on demand. Figure 26-4 instead builds a reporting context from events. A persisted view can survive a source outage, but it still needs an as-of point before it can claim a complete total."
+        ],
+        "pages": [
+          734,
+          735
+        ],
+        "formula": "Popularity(label, territory, window) = streams + downloads for the same keys and window."
+      }
+    ],
+    "dilemma": {
+      "id": "chapter-26-period-share-v1",
+      "prompt": "Finance asks for the fraction of all purchases in a quarter made by loyalty members, alongside the monthly rows. Month one has 1 member purchase out of 2, month two has 2 out of 8, and month three has no purchases. What quarter figure would you defend, and what separate question remains for the empty monthly row?",
+      "options": [
+        "37.5%, giving equal weight to the two months with purchases.",
+        "25%, giving equal weight to all three monthly percentages.",
+        "30%, dividing three member purchases by ten purchases overall."
+      ],
+      "correct": 2,
+      "explanation": "The quarter unit is a purchase. Three of ten purchases qualify. The mean of the two defined monthly rates answers a different question about months. Treating an empty month as 0% changes that mean again. Decide how to display an undefined monthly rate independently of the quarter calculation.",
+      "pages": [
+        721,
+        722,
+        723,
+        724
+      ]
+    }
+  }
+}

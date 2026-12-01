@@ -1,0 +1,293 @@
+{
+  "id": 11,
+  "subtitle": "Choose coordination that respects service autonomy",
+  "problem": {
+    "text": "A synchronous chain forces the user to wait for each participating context and makes availability depend on those services.",
+    "p": 168
+  },
+  "solution": {
+    "text": "Model business capabilities as autonomous contexts and, where the business permits delay, react to asynchronous domain messages.",
+    "p": 171
+  },
+  "tradeoff": {
+    "text": "Queues can isolate outages and scale consumers independently, but add operating complexity and temporarily inconsistent views.",
+    "p": 173
+  },
+  "sections": [
+    {
+      "title": "Separate business capabilities",
+      "text": "A shared schema can force models with different meanings to change together. A physical service boundary makes ownership explicit. Use it when near-independent changes justify integration and operating costs.",
+      "p": 157
+    },
+    {
+      "title": "Choose an integration mechanism",
+      "text": "A Sales table polled by Billing is an accessible first iteration, but both are coupled to the same database and compete for its resources. Files avoid database locks while requiring a shared file format and more manual reliability work.",
+      "p": 162
+    },
+    {
+      "title": "Synchronous coordination",
+      "text": "RPC creates logical coupling to the receiver and temporal coupling because the caller expects an immediate response. A chain of calls also makes an individual slow service part of the user’s wait.",
+      "p": 168
+    },
+    {
+      "title": "Reactive and eventual",
+      "text": "A durable queued message can wait during a consumer outage and consumers can scale separately. While it waits the views can diverge. Agree how long an accepted order may remain unfulfilled and what the system reports or retries after that window.",
+      "p": 172
+    }
+  ],
+  "takeaways": [
+    {
+      "text": "Ask the business for concrete availability and delay scenarios before selecting the mechanism.",
+      "p": 162
+    },
+    {
+      "text": "Monitor both message processing and the business effect, especially while contexts can temporarily disagree.",
+      "p": 173
+    }
+  ],
+  "diagram": {
+    "title": "Order across autonomous contexts",
+    "p": 171,
+    "nodes": [
+      {
+        "id": "sales",
+        "label": "Sales",
+        "detail": "Sales captures an order request and can emit a message for other contexts. An acknowledgment of the request is not proof of payment.",
+        "p": 171
+      },
+      {
+        "id": "queue",
+        "label": "Queue",
+        "detail": "Messages wait for a consumer that is unavailable.",
+        "p": 172
+      },
+      {
+        "id": "billing",
+        "label": "Billing",
+        "detail": "Billing handles the message independently of the originating request.",
+        "p": 172
+      },
+      {
+        "id": "view",
+        "label": "Outcome",
+        "detail": "Views can temporarily differ while work is pending; the sample arranges shipping only after PaymentAccepted.",
+        "p": 170
+      },
+      {
+        "id": "ack",
+        "label": "Acknowledgment",
+        "detail": "Order request received. Payment pending. This acknowledgment does not say the order is paid.",
+        "p": 171
+      },
+      {
+        "id": "shipping",
+        "label": "Shipping",
+        "detail": "Shipping acts after Billing emits PaymentAccepted in the illustrated flow.",
+        "p": 172
+      }
+    ],
+    "edges": [
+      {
+        "from": "sales",
+        "to": "ack",
+        "label": "acknowledge request"
+      },
+      {
+        "from": "sales",
+        "to": "queue",
+        "label": "publish"
+      },
+      {
+        "from": "queue",
+        "to": "billing",
+        "label": "deliver"
+      },
+      {
+        "from": "billing",
+        "to": "shipping",
+        "label": "payment accepted"
+      },
+      {
+        "from": "shipping",
+        "to": "view",
+        "label": "update"
+      }
+    ]
+  },
+  "code": {
+    "title": "From request chain to a local command",
+    "origin": "Chapter 12, Listing 12-11, pp. 210–211, supplies an example of local command handoff. Chapter 11 grounds the coordination lesson. The before panel is authored.",
+    "before": {
+      "label": "Original counterexample",
+      "code": "public void Handle(OrderCreated message)\n{\n    Billing.Process(message);\n    Shipping.Dispatch(message);\n}",
+      "p": 168
+    },
+    "after": {
+      "label": "Shortened adaptation of the Chapter 12 handler",
+      "code": "var cardDetails = Database.GetCardDetailsFor(message.UserId);\nvar conf = PaymentProvider.ChargeCreditCard(cardDetails, message.Amount);\nvar command = new RecordPaymentAttempt\n{\n    OrderId = message.OrderId,\n    Status = conf.Status\n};\nBus.SendLocal(command);",
+      "p": 210
+    },
+    "annotations": [
+      {
+        "side": "before",
+        "line": 3,
+        "text": "The invented synchronous call makes the caller depend on Billing being available.",
+        "p": 168
+      },
+      {
+        "side": "after",
+        "line": 3,
+        "text": "The named command carries the payment result to another handler.",
+        "p": 210
+      },
+      {
+        "side": "after",
+        "line": 8,
+        "text": "SendLocal hands recording to another handler in the same host. The payment call still depends on its provider at the time of charging.",
+        "p": 211
+      }
+    ]
+  },
+  "quiz": [
+    {
+      "prompt": "What is temporal coupling?",
+      "options": [
+        "The caller needs a response while the receiver is available",
+        "Two teams use different words for an order",
+        "A queue stores messages temporarily"
+      ],
+      "correct": 0,
+      "explanation": "An RPC caller expects an immediate response, making receiver availability part of the interaction.",
+      "p": 168
+    },
+    {
+      "prompt": "Why might Billing poll a Sales table for an MVP?",
+      "options": [
+        "It removes all database coupling",
+        "It is initially accessible but retains shared database and schema costs",
+        "It automatically guarantees recovery"
+      ],
+      "correct": 1,
+      "explanation": "Polling has low initial effort. Shared database resources, locks and failure handling remain concerns.",
+      "p": 162
+    },
+    {
+      "prompt": "Billing is offline after Sales receives an order request. What can checkout say now?",
+      "options": [
+        "Payment confirmed; shipping can begin.",
+        "Order fulfilled; Billing will catch up.",
+        "Request received; payment is pending."
+      ],
+      "correct": 2,
+      "explanation": "A receipt is not a payment confirmation. In the illustrated flow, Shipping waits for PaymentAccepted.",
+      "p": 172,
+      "dilemma": true
+    }
+  ],
+  "terms": [
+    {
+      "term": "Temporal coupling",
+      "definition": "A caller requires the other service to respond at the time of the call.",
+      "p": 168
+    },
+    {
+      "term": "Eventual consistency",
+      "definition": "Separate components may temporarily differ before updates propagate.",
+      "p": 170
+    },
+    {
+      "term": "Shared-nothing architecture",
+      "definition": "Contexts have separate codebases and datastores and communicate through explicit contracts.",
+      "p": 157
+    }
+  ],
+  "decision": {
+    "steps": [
+      {
+        "prompt": "A merchant now defines checkout success as payment recorded, while fulfillment may wait. Billing is offline when the customer submits an order. Decide what checkout may communicate and when shipping may start; compare a final response with an explicitly pending response if the business permits one.",
+        "rubric": [
+          "Do not claim payment recorded without committed evidence; distinguish receipt from payment confirmation.",
+          "Keep Shipping gated on PaymentAccepted and state how pending or failure is communicated and recovered.",
+          "If final success is required immediately, evaluate a bounded synchronous payment step; an asynchronous initial pending response is also valid if the business permits it."
+        ]
+      }
+    ],
+    "pages": [
+      166,
+      171,
+      172,
+      173
+    ]
+  },
+  "workshop": {
+    "tables": [
+      {
+        "title": "Workshop comparison of three legacy integration approaches",
+        "columns": [
+          "Approach",
+          "Translation",
+          "Data ownership",
+          "Freshness and failure"
+        ],
+        "rows": [
+          [
+            "Bubble Context · Fig. 11-4",
+            "A dedicated anti-corruption layer (ACL) translates the bubble’s queries and commands and maps the legacy responses.",
+            "The bubble owns its model. Legacy supplies all its data in the book’s design.",
+            "A live lookup can use current legacy records when the source is available. Work requiring a read or write there depends on the source."
+          ],
+          [
+            "Autonomous Bubble Context · Fig. 11-5",
+            "A synchronizing ACL can translate and exchange data asynchronously with legacy and other contexts.",
+            "The bubble owns new data in its own store. Each upstream context remains authoritative for the facts it shares.",
+            "Local work can continue during an outage. Synchronized facts can lag, so an operation requiring current authority needs confirmation or must wait. Synchronization adds operational cost."
+          ],
+          [
+            "Open Host · Fig. 11-6",
+            "Legacy exposes a common contract, shown as JSON over HTTP. Each consumer has a thinner ACL to translate into its own model.",
+            "Legacy still owns its facts. Building the shared endpoint requires legacy changes and a contract suitable for several consumers.",
+            "The service contract simplifies translation. A live call still depends on the endpoint and its backing source. A cached response needs its own freshness policy."
+          ]
+        ],
+        "pages": [
+          158,
+          159,
+          160,
+          161
+        ]
+      }
+    ],
+    "examples": [
+      {
+        "title": "A reachable portal with an out-of-date entitlement",
+        "steps": [
+          "In this workshop scenario a legacy registry owns warranty entitlement. A claims portal with its own draft store can save review drafts while the registry is offline. Settlement requires the registry to validate entitlement at the time of approval.",
+          "At 09:00 the autonomous portal imports Active at revision 17. At 09:03 the registry revokes the entitlement at revision 18. At 09:04 the registry goes offline before revision 18 is delivered.",
+          "At 09:05 the ordinary Bubble cannot get a live answer. A separately deployed Open Host endpoint can still be reachable while its registry query fails. If it serves cached Active, the age and source revision still matter.",
+          "The Autonomous Bubble can save the claim draft and tell the clerk it last saw Active at 09:00. Keep settlement pending. A reachability check or a recent import alone gives insufficient evidence of current entitlement. When revision 18 arrives, update the local view and use the restored authority to reject settlement. The draft remains available for review."
+        ],
+        "pages": [
+          158,
+          159,
+          160
+        ]
+      }
+    ],
+    "dilemma": {
+      "id": "chapter-11-library-registry-outage-v1",
+      "prompt": "Three libraries plan to integrate with a shared legacy membership registry. Its nightly maintenance window overlaps a pilot library’s busiest hour. The pilot must durably record borrowed items returned at the desk and issue a receipt immediately, including during that window. Clearing a lost-item fee requires current registry approval and may wait. This release can fund one local intake store with synchronization or one shared endpoint backed by the legacy registry. The other libraries can wait until the next release. Which first step meets the pilot’s obligations?",
+      "options": [
+        "Expose an Open Host contract for all three libraries. Submit returns and fee clearances to the registry through the shared endpoint.",
+        "Use a Bubble with a dedicated ACL for the pilot. Keep returns in clerk-side form drafts during maintenance and submit them when it ends.",
+        "Give the pilot an Autonomous Bubble. Record returns and receipts durably in its own store, then check fee clearance with the registry."
+      ],
+      "correct": 2,
+      "explanation": "The pilot owns the physical intake record and can issue a receipt based on its committed local record. The registry still controls fee clearance. A clerk-side draft cannot serve as a durable receipt, though a plain Bubble works if intake can wait for the registry. A shared endpoint simplifies translation for all three libraries when shared integration is the priority. Its backend would still need to support the outage workflow to meet the pilot requirement.",
+      "pages": [
+        158,
+        159,
+        160
+      ]
+    }
+  }
+}

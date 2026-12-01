@@ -1,0 +1,373 @@
+{
+  "id": 22,
+  "subtitle": "Keep the facts, rebuild state, and price the history",
+  "problem": {
+    "text": "A current phone-account balance and allowance cannot explain how the customer got there. The operator also loses the history it could have examined when deciding which offers improve usage.",
+    "p": 597
+  },
+  "solution": {
+    "text": "Store meaningful domain events in order and apply them to reconstruct aggregate state. In the account example, calls and top-ups become facts available for questions that a single stored balance could not answer.",
+    "p": 598
+  },
+  "tradeoff": {
+    "text": "Event history introduces event-schema evolution, projection and replay knowledge, and operational costs. Snapshots reduce replay work but must be maintained. A provider abstraction can leak provider-specific assumptions.",
+    "p": 640
+  },
+  "sections": [
+    {
+      "title": "Replay and snapshots",
+      "text": "Replaying the ordered stream rebuilds state. A snapshot records the aggregate at a particular version so loading can start there and apply the remaining events. Verify that loading from the snapshot plus its suffix gives the same state as a replay from the first event.",
+      "p": 600
+    },
+    {
+      "title": "Pay-as-you-go aggregate",
+      "text": "The application invokes behaviors such as TopUp. PayAsYouGoAccount applies AccountCreated, CreditAdded and PhoneCallCharged through When handlers. Accepted actions produce changes to append. Rehydration reapplies recorded facts without treating them as new commands.",
+      "p": 602
+    },
+    {
+      "title": "Expected version needs commit-time enforcement",
+      "text": "Two withdrawals can both be valid against a shared initial balance. An application-side comparison before the write leaves a window for the second writer to slip through. The RavenDB example enables optimistic concurrency at persistence, so the stale writer cannot quietly commit its events.",
+      "p": 619
+    },
+    {
+      "title": "Choose a store by the guarantees and queries it supports",
+      "text": "The sample IEventStore API covers stream creation, event append, retrieval and snapshots. The chapter demonstrates separate RavenDB document wrappers, an Ncqrs SQL Server schema, and a purpose-built Event Store client. Before replacing an implementation, check expected-version semantics and stream naming against actual workloads.",
+      "p": 612
+    },
+    {
+      "title": "Ask a historical question within one stream",
+      "text": "The phone-call query selects PhoneCallCharged events on a given date and sums minutes from one account. This is a concrete benefit of past facts when today’s balance cannot answer the question.",
+      "p": 633
+    },
+    {
+      "title": "Project across streams",
+      "text": "AllTopUps links only CreditAdded events from account streams. A materialized view can instead store a precomputed answer for a repeated query. The choice depends on whether the reader still needs individual facts or can use a summary.",
+      "p": 635
+    },
+    {
+      "title": "Costs and design evolution",
+      "text": "Old event formats remain in stored streams when the model changes, so event versioning needs a strategy. Teams also need skills in snapshots, projections and temporal queries. The book notes that stream naming can leak provider-specific behavior.",
+      "p": 640
+    }
+  ],
+  "takeaways": [
+    {
+      "text": "Exercise two writers based on the same initial version and verify the stale append is rejected at the actual persistence boundary.",
+      "p": 610
+    },
+    {
+      "text": "Choose a projection for a named query and test its result against known ordered events, including the interval before the view catches up.",
+      "p": 635
+    }
+  ],
+  "diagram": {
+    "title": "Keep the facts, rebuild state, and price the history",
+    "p": 601,
+    "nodes": [
+      {
+        "id": "account",
+        "label": "Account",
+        "detail": "PayAsYouGoAccount applies domain events to rebuild its credit and other state.",
+        "p": 601
+      },
+      {
+        "id": "stream",
+        "label": "Stream",
+        "detail": "The aggregate’s ordered event stream records the history needed for replay.",
+        "p": 598
+      },
+      {
+        "id": "snapshot",
+        "label": "Snapshot",
+        "detail": "A saved snapshot allows replay to start from a later point.",
+        "p": 600
+      },
+      {
+        "id": "view",
+        "label": "Projection",
+        "detail": "AllTopUps selects CreditAdded events across account streams for querying.",
+        "p": 635
+      }
+    ],
+    "edges": [
+      {
+        "from": "account",
+        "to": "stream",
+        "label": "appends changes"
+      },
+      {
+        "from": "stream",
+        "to": "account",
+        "label": "replays into"
+      },
+      {
+        "from": "stream",
+        "to": "snapshot",
+        "label": "summarized by"
+      },
+      {
+        "from": "stream",
+        "to": "view",
+        "label": "projects into"
+      }
+    ]
+  },
+  "code": {
+    "title": "Append with the version used to decide",
+    "origin": "Chapter 22, Listing 22-11, p. 610. Shortened adaptation of PayAsYouGoAccountRepository.Save. The before panel is authored.",
+    "before": {
+      "label": "Authored counterexample",
+      "code": "void Save(PayAsYouGoAccount account)\n{\n    _eventStore.AppendEventsToStream(StreamNameFor(account.Id), account.Changes);\n}\n// excerpt ends",
+      "p": 610
+    },
+    "after": {
+      "label": "Faithful shortened C# adaptation",
+      "code": "public void Save(PayAsYouGoAccount payAsYouGoAccount)\n{\n    var streamName = StreamNameFor(payAsYouGoAccount.Id);\n    var expectedVersion = GetExpectedVersion(payAsYouGoAccount.InitialVersion);\n    _eventStore.AppendEventsToStream(streamName,\n        payAsYouGoAccount.Changes, expectedVersion);\n}",
+      "p": 610
+    },
+    "annotations": [
+      {
+        "side": "before",
+        "line": 3,
+        "text": "This authored example omits the version on which the decision was based.",
+        "p": 610
+      },
+      {
+        "side": "after",
+        "line": 3,
+        "text": "Derive the stream name from aggregate identity.",
+        "p": 610
+      },
+      {
+        "side": "after",
+        "line": 4,
+        "text": "Listing 22-11 maps InitialVersion 0 to null (p. 610); Listing 22-31 maps null to ExpectedVersion.Any (pp. 628–629), leaving the historical adapter’s first append unchecked. The lab instead enforces its synthetic v0. For an absent stream use an enforced create-only condition; for an existing stream use its exact provider revision.",
+        "p": 610
+      },
+      {
+        "side": "after",
+        "line": 5,
+        "text": "The append receives both changes and expected version. The store still has to enforce its concurrency contract when it commits.",
+        "p": 610
+      }
+    ]
+  },
+  "quiz": [
+    {
+      "prompt": "What does replaying the ordered events provide?",
+      "options": [
+        "A reconstructed state at a chosen point in the stream.",
+        "A guarantee that projections are already current.",
+        "A replacement for testing event handlers."
+      ],
+      "correct": 0,
+      "explanation": "Applying prior events reconstructs the modeled state. Projections have their own processing.",
+      "p": 598
+    },
+    {
+      "prompt": "Two writers pass a separate version check before either appends. What prevents both from committing conflicting decisions?",
+      "options": [
+        "Run the same version check in each C# caller before saving.",
+        "Enforce the expected version as part of the append or commit in storage.",
+        "Read from a report projection instead of the account stream."
+      ],
+      "correct": 1,
+      "explanation": "Listing 22-22 introduces the version comparison. The following page explains the race between that comparison and storing, then adds RavenDB optimistic concurrency.",
+      "p": 619,
+      "dilemma": true
+    },
+    {
+      "prompt": "Two writers with distinct event IDs see an absent stream. Which operation admits only one first append?",
+      "options": [
+        "Append to the stream with ExpectedVersion.Any.",
+        "Read for absence, then append unconditionally.",
+        "Append with an atomic create-only check."
+      ],
+      "correct": 2,
+      "explanation": "With a create-only condition, one create succeeds and the other conflicts. With unchecked appends both may pass the revision gate. Confirm whether the stream is absent, empty, or already initialized, and use the provider’s appropriate condition.",
+      "p": 629,
+      "dilemma": true
+    }
+  ],
+  "terms": [
+    {
+      "term": "Event sourcing",
+      "definition": "Persisting an ordered record of domain events as the source for reconstructing an object’s state.",
+      "p": 598
+    },
+    {
+      "term": "Event stream",
+      "definition": "An ordered sequence of events belonging to an aggregate.",
+      "p": 598
+    },
+    {
+      "term": "Snapshot",
+      "definition": "A stored aggregate state at a point in a stream, used to reduce subsequent replay.",
+      "p": 600
+    },
+    {
+      "term": "Projection",
+      "definition": "A transformation of events into a selected stream or a query-oriented view.",
+      "p": 635
+    }
+  ],
+  "decision": {
+    "steps": [
+      {
+        "prompt": "Assume the physical account stream is absent. Two distinct first writers, each with a different event ID, independently attempt to create it. Predict the results if each append has an atomic create-only precondition, and then if both append unchecked. What condition would you use if an opening event had already created the stream, and how would you verify the real store?",
+        "rubric": [
+          "For an absent stream, atomic create-only permits one first create and rejects the other as a conflict; unchecked appends can both pass the revision gate.",
+          "If an opening event has already created the stream, use the exact provider revision loaded for the decision and enforce it atomically at append; re-read and re-decide on conflict.",
+          "Confirm whether the physical stream is absent, empty, or initialized. Test two distinct event IDs against the actual provider; the lab’s checked synthetic v0 demonstrates only its simulation, not provider behavior."
+        ]
+      }
+    ],
+    "pages": [
+      610,
+      619,
+      628,
+      629
+    ]
+  },
+  "workshop": {
+    "tables": [
+      {
+        "title": "Customer’s Pay-as-You-Go Account Activity",
+        "columns": [
+          "Customer ID",
+          "Allowance (minutes)"
+        ],
+        "rows": [
+          [
+            "123456789",
+            "0"
+          ]
+        ],
+        "pages": [
+          596
+        ],
+        "sourceTable": "22-1"
+      },
+      {
+        "title": "Customer’s Actual Account Activity",
+        "columns": [
+          "Previous allowance (minutes)",
+          "Action",
+          "Current allowance (minutes)"
+        ],
+        "rows": [
+          [
+            "0",
+            "Top up $10",
+            "20"
+          ],
+          [
+            "20",
+            "10-minute call",
+            "10"
+          ],
+          [
+            "15",
+            "5-minute call",
+            "0"
+          ]
+        ],
+        "pages": [
+          597
+        ],
+        "sourceTable": "22-2"
+      },
+      {
+        "title": "What each account record can establish",
+        "columns": [
+          "Available record",
+          "Answer it supports",
+          "Additional evidence needed"
+        ],
+        "rows": [
+          [
+            "Current allowance row",
+            "The database reports 0 at the time of reading.",
+            "The sequence of top-ups and calls, and which charges had been recorded at the dispute cutoff."
+          ],
+          [
+            "Top-up receipt, call records, and the applicable allowance rule",
+            "The first top-up and two calls imply 5 minutes remaining at the dispute cutoff.",
+            "The actual deductions and their recording order to locate the first divergence."
+          ],
+          [
+            "Ordered events with both call duration and posted deduction",
+            "Replay the prefix available at the cutoff and compare each posted deduction with the rule in force.",
+            "Evidence linking a later correction to the affected charge before deciding whether a correction is still owed."
+          ]
+        ],
+        "pages": [
+          596,
+          597,
+          598
+        ]
+      }
+    ],
+    "examples": [
+      {
+        "title": "Reconstruct the allowance at the dispute cutoff",
+        "steps": [
+          "Set the cutoff at the March 6 position in Figure 22-1, after the $10 top-up and two calls but before the later $50 top-up. At that prefix, the allowance rule gives 0 → 20 → 10 → 5 minutes. Table 22-1 and the figure report 0 minutes, five below the expected result.",
+          "Read Table 22-2 as printed. The 10-minute call ends at 10, yet the next row starts at 15. The book describes a double deduction. To establish where it first happened, compare the recorded charge after each call with the expected charge. For example, if the stored deductions were 10 and 10 minutes, the second call would be the first divergence. The contradictory 15 cell cannot establish those stored deductions.",
+          "Keep the historical cutoff even when the current result looks right. Figure 22-1’s later prefix adds 100 minutes and uses 15 and 8 more. With the corrected rule that gives 82 minutes, while the March 6 discrepancy still requires its own explanation. For a live dispute, relate the cutoff to the stream position recorded by that time and distinguish a charge’s effective time from when it was posted."
+        ],
+        "formula": "March 6 expected = 20 − 10 − 5 = 5 min, shown = 0 min. Later corrected replay = 5 + 100 − 15 − 8 = 82 min.",
+        "pages": [
+          596,
+          597,
+          598
+        ]
+      },
+      {
+        "title": "Restore a snapshot and replay strictly after it",
+        "steps": [
+          "Use an illustrative minutes-only stream under the correct rule. Version 0 is empty. Versions 1–4 change the allowance by +20, −10, −5, and +100. Full replay through v3 gives 5 minutes. Full replay through v4 gives 105 minutes.",
+          "A valid snapshot at v2 holds 10 minutes and includes v2’s ten-minute deduction. For target v3, start with 10 and apply only v3 to get 5. For target v4, apply v3 and v4 to get 105. Including v2 again gives −5 at target v3 in this simple arithmetic model. Skipping v3 yields 10. A v4 snapshot is after the v3 cutoff, so use an earlier compatible snapshot or replay from the beginning.",
+          "Listing 22-9 starts at snapshot.Version + 1 and applies persisted events. In both replay paths, the aggregate’s state and version should agree at the target, with zero newly recorded or uncommitted events. Rehydration applies facts. The path that adds to Changes belongs to new domain actions. Verify the restored version against the stored event position. Listing 22-2 prints Version = Version++, which assigns the old value back in C#.",
+          "The exercise’s snapshot includes the minute allowance. The printed Listings 22-5 and 22-6 show only Version and Credit, even though Listing 22-2’s call handler consults a separate free-call allowance. Treat those listings as abbreviated for this exercise. A version-correct snapshot still gives a wrong result if it omits state the next event needs."
+        ],
+        "formula": "For snapshot v and target t, apply only v < event version ≤ t. At v3, (20 − 10) − 5 = 10 − 5 = 5 min.",
+        "listings": [
+          "22-2",
+          "22-3",
+          "22-5",
+          "22-6",
+          "22-7",
+          "22-9"
+        ],
+        "pages": [
+          600,
+          601,
+          602,
+          603,
+          604,
+          605,
+          606,
+          608,
+          609
+        ]
+      }
+    ],
+    "dilemma": {
+      "id": "chapter-22-disputed-allowance-first-response-v1",
+      "prompt": "In this adapted case, a customer’s 09:00 screenshot shows 0 minutes. By then, the stream recorded a top-up granting 20 minutes, a correctly charged 10-minute call, and a five-minute call charged as 10. At 09:04 the operator records a +5-minute correction linked to the last charge, effective at 08:55. There are no other entries. Support must explain the screenshot and decide whether to grant a further adjustment. What should it do first?",
+      "options": [
+        "Rebuild the 09:00 state by effective time, including the backdated correction. Report that 5 minutes was the balance at 09:00 and use the current stream to deny a further adjustment.",
+        "Replay only what was recorded by 09:00 to explain the 0. Compare the posted charge with the rule, then verify the later entry corrects that same charge before resolving the request.",
+        "Replay the prefix recorded by 09:00 and confirm the balance then showed 0. Compare it with the five minutes owed at the time and issue a new credit based on the historical discrepancy."
+      ],
+      "correct": 1,
+      "explanation": "The recorded prefix explains the screenshot. The five-minute call should have left five minutes, and the linked later correction already restores them. Its effective time makes it relevant to a retrospective entitlement calculation, while its recording time rules it out as an explanation of what the system showed at 09:00. Without a recorded, verified correction for the same charge, a new linked adjustment could be warranted after reconciling the evidence.",
+      "pages": [
+        596,
+        597,
+        598
+      ]
+    }
+  }
+}

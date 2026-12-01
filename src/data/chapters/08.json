@@ -1,0 +1,227 @@
+{
+  "id": 8,
+  "subtitle": "Let application services coordinate and the domain decide",
+  "problem": {
+    "text": "Mixing presentation, persistence and business decisions makes changes in one concern ripple through unrelated code.",
+    "p": 106
+  },
+  "solution": {
+    "text": "Use an application service to coordinate a use case and delegate business decisions to the domain model, with dependencies directed inward.",
+    "p": 107
+  },
+  "tradeoff": {
+    "text": "Layers and interfaces improve separation, but a simple data-oriented context may not justify a rich model and elaborate indirection.",
+    "p": 116
+  },
+  "sections": [
+    {
+      "title": "Separate changing concerns",
+      "text": "Presentation, infrastructure and domain rules change for different reasons. Keeping domain and application layers independent of outer technical layers lets the model focus on business concerns.",
+      "p": 106
+    },
+    {
+      "title": "Orchestrate versus decide",
+      "text": "An application service loads objects, maps input and coordinates infrastructure. Domain logic decides business rules. The service exposes a coarse-grained use case while shielding clients from internal model changes.",
+      "p": 114
+    },
+    {
+      "title": "Persistence and reporting",
+      "text": "Give each model an owned schema so another context cannot write around its rules. The book’s contrast is a shared integration database versus bounded-context databases with explicit service boundaries.",
+      "p": 111
+    },
+    {
+      "title": "One context, appropriate architecture",
+      "text": "Different contexts can use different patterns. If use cases merely add, update and delete data, a simpler implementation can be appropriate. Rich behavior and business language can justify a richer model.",
+      "p": 116
+    }
+  ],
+  "takeaways": [
+    {
+      "text": "Trace a use case and mark which steps coordinate work and which decide a business rule.",
+      "p": 114
+    },
+    {
+      "text": "Review shared data access for ways a client can bypass a context's protected behavior.",
+      "p": 111
+    }
+  ],
+  "diagram": {
+    "title": "Application calls and directory port dependencies",
+    "p": 108,
+    "nodes": [
+      {
+        "id": "client",
+        "label": "Client",
+        "detail": "A client calls a coarse-grained application service.",
+        "p": 108
+      },
+      {
+        "id": "service",
+        "label": "Service",
+        "detail": "The application service calls a stable directory port. At runtime its injected adapter handles the call.",
+        "p": 114
+      },
+      {
+        "id": "domain",
+        "label": "Domain",
+        "detail": "The domain owns business rules and decisions.",
+        "p": 114
+      },
+      {
+        "id": "port",
+        "label": "Directory port",
+        "detail": "The application defines the directory contract. The service uses it, and both adapters depend on and implement it.",
+        "p": 107
+      },
+      {
+        "id": "database",
+        "label": "Database adapter",
+        "detail": "This implementation maps directory operations to persistent storage.",
+        "p": 114
+      },
+      {
+        "id": "memory",
+        "label": "In-memory adapter",
+        "detail": "This authored swap implements the same port in memory. Test any uniqueness or transaction guarantees required by the contract.",
+        "p": 107
+      }
+    ],
+    "edges": [
+      {
+        "from": "client",
+        "to": "service",
+        "label": "runtime request"
+      },
+      {
+        "from": "service",
+        "to": "domain",
+        "label": "delegates policy"
+      },
+      {
+        "from": "service",
+        "to": "port",
+        "label": "calls via port"
+      },
+      {
+        "from": "database",
+        "to": "port",
+        "label": "implements port"
+      },
+      {
+        "from": "memory",
+        "to": "port",
+        "label": "implements port"
+      }
+    ]
+  },
+  "code": {
+    "title": "Coordinate a policy",
+    "origin": "Original counterexample followed by Chapter 25, Listing 25-9, p. 698, a shortened RecommendAFriendService excerpt. Chapter 8, p. 114 distinguishes orchestration from domain decisions.",
+    "before": {
+      "label": "Original counterexample · service decides",
+      "p": 114,
+      "code": "if (referrer.Points > 100)\n    friend.IsEligible = true;\ntransaction.Complete();"
+    },
+    "after": {
+      "label": "Book excerpt · delegate policy",
+      "p": 698,
+      "code": "Customer referrer = customerDirectory.Find(referrerId);\nCustomer friend = customerDirectory.Add(friendsAccountDetails);\nRecommendAFriendPolicy.Apply(referrer, friend);\ntransaction.Complete();"
+    },
+    "annotations": [
+      {
+        "side": "before",
+        "line": 1,
+        "text": "This invented threshold places a business eligibility decision directly in the service.",
+        "p": 114
+      },
+      {
+        "side": "after",
+        "line": 1,
+        "text": "The service asks the domain to find the referrer. Finding it is a step in the use case.",
+        "p": 698
+      },
+      {
+        "side": "after",
+        "line": 3,
+        "text": "The service passes both customers to the policy. A change to the referral rule belongs in that policy.",
+        "p": 698
+      },
+      {
+        "side": "after",
+        "line": 4,
+        "text": "Completing the transaction is a coordination concern.",
+        "p": 698
+      }
+    ]
+  },
+  "quiz": [
+    {
+      "prompt": "What should an application service primarily do?",
+      "options": [
+        "Coordinate a use case and delegate domain decisions",
+        "Contain every business rule and UI detail",
+        "Expose the database directly as the model"
+      ],
+      "correct": 0,
+      "explanation": "The service orchestrates domain and infrastructure work while domain logic owns business rules.",
+      "p": 114
+    },
+    {
+      "prompt": "Why can shared database access blur context boundaries?",
+      "options": [
+        "It guarantees all business rules run",
+        "Clients may change state without going through model behavior",
+        "It prevents any reporting"
+      ],
+      "correct": 1,
+      "explanation": "Direct shared data access can bypass the protection of a bounded context.",
+      "p": 111
+    },
+    {
+      "prompt": "When swapping a directory adapter, which source dependency supports the same service?",
+      "options": [
+        "The service imports each concrete adapter.",
+        "The domain imports the database adapter.",
+        "Each adapter implements the service’s port."
+      ],
+      "correct": 2,
+      "explanation": "The service calls the port; each adapter implements it. The composition root selects an implementation. Verify required semantics as well.",
+      "p": 107,
+      "dilemma": true
+    }
+  ],
+  "terms": [
+    {
+      "term": "Application service",
+      "definition": "A coarse-grained use-case coordinator that delegates work to domain and infrastructure.",
+      "p": 108
+    },
+    {
+      "term": "Domain logic",
+      "definition": "Business rules and concepts that make domain decisions.",
+      "p": 114
+    },
+    {
+      "term": "Dependency inversion",
+      "definition": "Directing dependencies inward so central layers do not depend on technical outer layers.",
+      "p": 107
+    }
+  ],
+  "decision": {
+    "steps": [
+      {
+        "prompt": "A referral service uses a database directory and a domain policy. The team wants to replace the directory with an in-memory adapter for tests. Describe the runtime call and source dependencies, what changes at composition, and what evidence would support the swap.",
+        "rubric": [
+          "The service calls an inward-facing directory port at runtime; both adapters implement that port and source dependencies point inward.",
+          "Select the adapter at composition; the service and referral policy need no imports of concrete adapters.",
+          "Test the port contract and required semantics, such as uniqueness and transactions; an in-memory substitute is not automatically equivalent."
+        ]
+      }
+    ],
+    "pages": [
+      107,
+      114,
+      698
+    ]
+  }
+}

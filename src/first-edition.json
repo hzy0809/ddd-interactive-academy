@@ -1,0 +1,443 @@
+{
+  "1": {
+    "2": {
+      "en": {
+        "prompt": "A disposable, low-value integration needs a quick pilot. What is the best decision?",
+        "options": [
+          "Apply every tactical pattern immediately",
+          "Let its code redefine the core model",
+          "Use a simpler implementation and protect the core with a clear boundary"
+        ]
+      },
+      "zh-CN": {
+        "prompt": "一个一次性的低价值集成需要快速试点，最佳决策是什么？",
+        "options": [
+          "立即应用所有战术模式",
+          "让其代码重新定义核心模型",
+          "采用简单实现，并用清晰边界保护核心"
+        ]
+      },
+      "correct": 2
+    }
+  },
+  "2": {
+    "2": {
+      "en": {
+        "prompt": "The team disagrees about what counts as a duplicate basket item. What should it do next?",
+        "options": [
+          "Walk through contrasting real examples with an expert",
+          "Choose a database constraint and stop discussing it",
+          "Implement both interpretations without asking"
+        ]
+      },
+      "zh-CN": {
+        "prompt": "团队对何为购物篮重复商品存在分歧，下一步应该做什么？",
+        "options": [
+          "与专家逐一讨论真实的对比示例",
+          "选择数据库约束并停止讨论",
+          "不询问就实现两种解释"
+        ]
+      },
+      "correct": 0
+    }
+  },
+  "4": {
+    "2": {
+      "en": {
+        "prompt": "An expert describes only buttons for a missing delivery. What is the most useful next step?",
+        "options": [
+          "Ask what policy and business outcome the process serves",
+          "Create a class per button",
+          "Assume the interface sequence is the complete rule"
+        ]
+      },
+      "zh-CN": {
+        "prompt": "专家只描述了处理未送达商品的按钮，下一步最有用的行动是什么？",
+        "options": [
+          "询问该流程所服务的策略和业务结果",
+          "为每个按钮创建一个类",
+          "假设界面操作顺序就是完整规则"
+        ]
+      },
+      "correct": 0
+    }
+  },
+  "5": {
+    "2": {
+      "en": {
+        "prompt": "A small context has almost no business logic. Which choice best follows the chapter?",
+        "options": [
+          "Require a rich model regardless of cost",
+          "Skip all business terminology",
+          "Use a simpler pattern and revisit when rules justify it"
+        ]
+      },
+      "zh-CN": {
+        "prompt": "一个小上下文几乎没有业务逻辑，哪种选择最符合本章？",
+        "options": [
+          "不计成本地要求丰富模型",
+          "完全跳过业务术语",
+          "使用简单模式，在规则需要时重新评估"
+        ]
+      },
+      "correct": 2
+    }
+  },
+  "6": {
+    "2": {
+      "en": {
+        "prompt": "Two contexts need a single user screen. What is a reasonable design?",
+        "options": [
+          "Compose a screen from separate context results",
+          "Merge the models merely because they appear on one screen",
+          "Remove the contexts"
+        ]
+      },
+      "zh-CN": {
+        "prompt": "两个上下文需要同一个用户界面，合理的设计是什么？",
+        "options": [
+          "组合不同上下文的结果形成界面",
+          "仅因为出现在同一界面就合并模型",
+          "移除上下文"
+        ]
+      },
+      "correct": 0
+    }
+  },
+  "7": {
+    "2": {
+      "en": {
+        "prompt": "An external provider will not change its model. Your core model would be damaged by adopting it, and translation is affordable. What should you consider?",
+        "options": [
+          "A shared kernel the provider never agreed to",
+          "Treating the provider as downstream",
+          "An anticorruption layer translating into your model"
+        ]
+      },
+      "zh-CN": {
+        "prompt": "外部供应方不会改变其模型。采用该模型会损害你的核心模型，且翻译成本可承受。应该考虑什么？",
+        "options": [
+          "供应方从未同意的共享内核",
+          "将供应方视为下游",
+          "使用防腐层翻译为自己的模型"
+        ]
+      },
+      "correct": 2
+    }
+  },
+  "8": {
+    "2": {
+      "en": {
+        "prompt": "A context only maintains simple reference data. What is proportionate?",
+        "options": [
+          "Mandatory complex aggregates for every row",
+          "Move all database code into the UI",
+          "Use a simpler data-oriented approach until richer behavior warrants more"
+        ]
+      },
+      "zh-CN": {
+        "prompt": "一个上下文只维护简单参考数据，什么做法较为适度？",
+        "options": [
+          "强制每一行都使用复杂聚合",
+          "把所有数据库代码移入 UI",
+          "采用简单的数据型方法，直到丰富行为需要更多设计"
+        ]
+      },
+      "correct": 2
+    }
+  },
+  "9": {
+    "2": {
+      "en": {
+        "prompt": "A stable administrative form has almost no business logic. What should the team do?",
+        "options": [
+          "Choose a straightforward solution proportionate to the problem",
+          "Create every tactical building block by default",
+          "Stop maintaining it entirely"
+        ]
+      },
+      "zh-CN": {
+        "prompt": "一个稳定的管理表单几乎没有业务逻辑，团队应该怎么做？",
+        "options": [
+          "选择与问题相称的直接方案",
+          "默认创建所有战术构造块",
+          "完全停止维护它"
+        ]
+      },
+      "correct": 0
+    }
+  },
+  "11": {
+    "2": {
+      "en": {
+        "prompt": "An order may be accepted while fulfillment is delayed for a few minutes. What should the architect explore?",
+        "options": [
+          "Make every service synchronous without measuring",
+          "Treat all temporary disagreement as data loss",
+          "Use queued events and agree acceptable delay and recovery with the business"
+        ]
+      },
+      "zh-CN": {
+        "prompt": "订单可以先接受、履行延迟几分钟，架构师应该探索什么？",
+        "options": [
+          "不经测量就让所有服务同步",
+          "将所有暂时不一致都视为数据丢失",
+          "使用队列事件，并与业务方约定可接受的延迟及恢复方式"
+        ]
+      },
+      "correct": 2
+    }
+  },
+  "12": {
+    "2": {
+      "en": {
+        "prompt": "A provider times out after possibly charging the card. What is the strongest design response?",
+        "options": [
+          "Assume timeout means the charge never happened",
+          "Retry blindly until success",
+          "Investigate provider idempotency and reconciliation for ambiguous outcomes"
+        ]
+      },
+      "zh-CN": {
+        "prompt": "提供方可能已扣款但随后超时，最有力的设计应对是什么？",
+        "options": [
+          "假定超时意味着没有扣款",
+          "盲目重试直到成功",
+          "研究提供方的幂等性，以及结果不明时如何对账"
+        ]
+      },
+      "correct": 2
+    }
+  },
+  "13": {
+    "2": {
+      "en": {
+        "prompt": "A public API must allow resource locations to evolve independently. Which approach deserves consideration?",
+        "options": [
+          "Share server binaries with every client",
+          "Hide all transition information from clients",
+          "Publish an entry point and meaningful link relations in representations"
+        ]
+      },
+      "zh-CN": {
+        "prompt": "公共 API 需要允许资源位置独立演进，值得考虑什么方法？",
+        "options": [
+          "与每个客户端共享服务器二进制文件",
+          "对客户端隐藏所有转换信息",
+          "在表示中发布入口和有意义的链接关系"
+        ]
+      },
+      "correct": 2
+    }
+  },
+  "14": {
+    "2": {
+      "en": {
+        "prompt": "A convenient graph puts many objects together, but only some participate in a shared invariant. What should guide the boundary?",
+        "options": [
+          "Keep every reachable object together.",
+          "Split every object into a separate aggregate.",
+          "Examine the invariant and its consistency needs."
+        ]
+      },
+      "zh-CN": {
+        "prompt": "方便遍历的对象图包含许多对象，但只有部分对象参与共同不变量。什么应指导边界？",
+        "options": [
+          "将所有可达对象放在一起。",
+          "每个对象都拆成独立聚合。",
+          "考察不变量及其一致性需求。"
+        ]
+      },
+      "correct": 2
+    }
+  },
+  "15": {
+    "0": {
+      "en": {
+        "prompt": "When are two Meters values equal in the example?",
+        "options": [
+          "When they have the same database ID.",
+          "When their relevant attributes are equal.",
+          "Only when they are the same reference."
+        ]
+      },
+      "zh-CN": {
+        "prompt": "示例中两个 Meters 值何时相等？",
+        "options": [
+          "数据库 ID 相同。",
+          "相关属性相等。",
+          "仅当它们是同一引用。"
+        ]
+      },
+      "correct": 1
+    }
+  },
+  "16": {
+    "2": {
+      "en": {
+        "prompt": "A system needs an ID before persisting an offline-created object. Which chapter option merits consideration?",
+        "options": [
+          "A datastore ID assigned only on insert.",
+          "An uncoordinated process counter.",
+          "A generated GUID assigned before persistence."
+        ]
+      },
+      "zh-CN": {
+        "prompt": "系统需要在离线创建的对象持久化之前获得 ID，值得考虑本章的哪个选项？",
+        "options": [
+          "仅在插入时分配的数据存储 ID。",
+          "未经协调的进程计数器。",
+          "持久化前分配的生成 GUID。"
+        ]
+      },
+      "correct": 2
+    }
+  },
+  "17": {
+    "2": {
+      "en": {
+        "prompt": "An entity already owns a small invariant. A team proposes a generic service for all rules. What is the better first step?",
+        "options": [
+          "Keep cohesive entity behavior and extract only a meaningful cross-object policy.",
+          "Move all behavior into services.",
+          "Expose setters and enforce nothing."
+        ]
+      },
+      "zh-CN": {
+        "prompt": "实体已拥有一个小型不变量，团队提议用通用服务承载所有规则。更好的第一步是什么？",
+        "options": [
+          "保留内聚的实体行为，只提取有意义的跨对象策略。",
+          "把所有行为移入服务。",
+          "公开 setter，放弃所有约束。"
+        ]
+      },
+      "correct": 0
+    }
+  },
+  "18": {
+    "2": {
+      "en": {
+        "prompt": "A handler writes a database and another publishes a message. What must be examined?",
+        "options": [
+          "Only the event class name.",
+          "The transaction and failure boundary between the effects.",
+          "Whether both handlers use the same programming language."
+        ]
+      },
+      "zh-CN": {
+        "prompt": "一个处理器写数据库，另一个发布消息，需要考察什么？",
+        "options": [
+          "仅事件类名。",
+          "这些副作用之间的事务和故障边界。",
+          "两个处理器是否使用同一种编程语言。"
+        ]
+      },
+      "correct": 1
+    }
+  },
+  "19": {
+    "2": {
+      "en": {
+        "prompt": "A repository reads a version, compares it, then saves in a separate step. What remains possible?",
+        "options": [
+          "A successful check proves the write is atomic.",
+          "Version conflicts disappear.",
+          "Another transaction can save between the check and write."
+        ]
+      },
+      "zh-CN": {
+        "prompt": "仓储先读取并比较版本，再单独保存。仍可能发生什么？",
+        "options": [
+          "检查成功就证明写入是原子的。",
+          "版本冲突会消失。",
+          "另一事务可能在检查与写入之间保存。"
+        ]
+      },
+      "correct": 2
+    }
+  },
+  "21": {
+    "2": {
+      "en": {
+        "prompt": "A report needs a few fields across many aggregates. What option does the chapter suggest?",
+        "options": [
+          "Query a read store for the report rather than loading full aggregates for the screen.",
+          "Add every screen field to each aggregate.",
+          "Expose arbitrary writes through IQueryable."
+        ]
+      },
+      "zh-CN": {
+        "prompt": "报表需要许多聚合中的少数字段，本章建议什么？",
+        "options": [
+          "查询读取存储来生成报表，而非为页面加载完整聚合。",
+          "将每个页面字段加入每个聚合。",
+          "通过 IQueryable 暴露任意写入。"
+        ]
+      },
+      "correct": 0
+    }
+  },
+  "22": {
+    "2": {
+      "en": {
+        "prompt": "A team wants event sourcing solely because it avoids a conventional ORM. What should it weigh?",
+        "options": [
+          "Only disk size.",
+          "Assume old event formats never change.",
+          "History value against versioning, replay and projection costs."
+        ]
+      },
+      "zh-CN": {
+        "prompt": "团队仅因事件溯源可避免常规 ORM 而考虑采用它，应权衡什么？",
+        "options": [
+          "只有磁盘大小。",
+          "假定旧事件格式永不变化。",
+          "历史价值与版本管理、重放及投影成本。"
+        ]
+      },
+      "correct": 2
+    }
+  },
+  "23": {
+    "2": {
+      "en": {
+        "prompt": "Independent context teams need control over their presentation fragments. What should you investigate first?",
+        "options": [
+          "One central data-only renderer with no team input",
+          "Sharing a mutable domain model with the browser",
+          "An HTML composition boundary with explicit fragment ownership"
+        ]
+      },
+      "zh-CN": {
+        "prompt": "独立上下文团队需要控制自己的呈现片段，应首先研究什么？",
+        "options": [
+          "完全不听取团队意见的集中式纯数据渲染器。",
+          "与浏览器共享可变领域模型。",
+          "明确片段所有权的 HTML 组合边界。"
+        ]
+      },
+      "correct": 2
+    }
+  },
+  "26": {
+    "2": {
+      "en": {
+        "prompt": "A new report combines streaming and download data and needs enterprise-wide analysis. What should you evaluate?",
+        "options": [
+          "Make one business context directly own all other schemas",
+          "Always fetch every aggregate for every row",
+          "A reporting context subscribed to events, including its freshness and maintenance costs"
+        ]
+      },
+      "zh-CN": {
+        "prompt": "新报表组合流媒体播放和下载数据，并需要企业范围分析，应评估什么？",
+        "options": [
+          "让一个业务上下文直接拥有所有其他模式。",
+          "总是为每一行获取每个聚合。",
+          "订阅事件的报表上下文，包括其新鲜度和维护成本。"
+        ]
+      },
+      "correct": 2
+    }
+  }
+}

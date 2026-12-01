@@ -1,0 +1,354 @@
+{
+  "id": 13,
+  "subtitle": "Choose what the HTTP client must know",
+  "problem": {
+    "text": "Discovery needs account followers but an in-process reference to Account Management couples the two bounded contexts at the binary level.",
+    "p": 250
+  },
+  "solution": {
+    "text": "Use a network contract. Compare procedure-oriented RPC with resource representations and navigable relations in REST.",
+    "p": 252
+  },
+  "tradeoff": {
+    "text": "RPC is a practical choice for simpler interactions whose operation contracts can evolve with the callers. Hypermedia lets clients discover transitions through stable relations. Clients must understand those relations and handle HTTP errors, while polling consumers also have to track their own progress.",
+    "p": 305
+  },
+  "sections": [
+    {
+      "title": "The recommendation scenario",
+      "text": "Discovery calls FindUsersFollowers to build recommendations. Moving the call across a network removes the binary dependency, but the interaction still depends on the service and its contract.",
+      "p": 250
+    },
+    {
+      "title": "SOAP RPC",
+      "text": "WCF uses ServiceContract and OperationContract to expose FindUsersFollowers. It generates the SOAP contract and setup for clients. Each caller still depends on the meaning and availability of the remote operation.",
+      "p": 252
+    },
+    {
+      "title": "Resources and relations",
+      "text": "The Account Management entry point links to Accounts, then individual accounts and followers. A relation names the meaning of a transition so a client can select a link without constructing every resource URL.",
+      "p": 274
+    },
+    {
+      "title": "HAL gives the entry representation navigable links",
+      "text": "The entry point returns a self link and an accounts link. A client that recognizes accounts can follow the destination the service supplies instead of building its own account URL. Breaking the relation name or its meaning is still a contract change.",
+      "p": 277
+    },
+    {
+      "title": "Atom feed consumers own their progress",
+      "text": "Discovery fetches an event batch after the last processed ID, handles each event and stores its progress. If a consumer crashes after applying an event but before saving its ID, the same event can be seen again. Account for that retry when you design local updates.",
+      "p": 299
+    }
+  ],
+  "takeaways": [
+    {
+      "text": "A client that drops the shared binary still depends on a working receiver at the time of the RPC.",
+      "p": 250
+    },
+    {
+      "text": "For a hypermedia client, identify the entry point, media type, and link relations it must understand.",
+      "p": 274
+    }
+  ],
+  "diagram": {
+    "title": "Navigate from an entry point",
+    "p": 277,
+    "nodes": [
+      {
+        "id": "entry",
+        "label": "Entry",
+        "detail": "First configure or discover an initial URI and fetch the entry representation. Its self link identifies that representation; the accounts relation supplies the current Accounts location.",
+        "p": 277
+      },
+      {
+        "id": "accounts",
+        "label": "Accounts",
+        "detail": "The accounts relation leads to the Accounts resource.",
+        "p": 274
+      },
+      {
+        "id": "account",
+        "label": "Account",
+        "detail": "An account representation leads to account-specific information.",
+        "p": 274
+      },
+      {
+        "id": "followers",
+        "label": "Followers",
+        "detail": "Followers are exposed as a child resource.",
+        "p": 274
+      }
+    ],
+    "edges": [
+      {
+        "from": "entry",
+        "to": "accounts",
+        "label": "accounts"
+      },
+      {
+        "from": "accounts",
+        "to": "account",
+        "label": "select"
+      },
+      {
+        "from": "account",
+        "to": "followers",
+        "label": "followers"
+      }
+    ]
+  },
+  "code": {
+    "title": "Expose a transition as a link",
+    "origin": "Chapter 13, Listing 13-10, p. 277. Shortened adaptation of EntryPointController.Get. The before panel is authored.",
+    "before": {
+      "label": "Original counterexample",
+      "code": "public string GetAccountsUrl()\n{\n    return \"http://localhost:4101/accountmanagement/accounts\";\n}",
+      "p": 274
+    },
+    "after": {
+      "label": "Faithful shortened adaptation",
+      "code": "return new EntryPointRepresentation\n{\n    Href = EntryPointBaseUrl + \"accountmanagement\",\n    Rel = \"self\",\n    Links = new List<Link> {\n        new Link { Href = AccountsBaseUrl + \"accountmanagement/accounts\", Rel = \"accounts\" }\n    }\n};",
+      "p": 277
+    },
+    "annotations": [
+      {
+        "side": "before",
+        "line": 3,
+        "text": "This invented client-side construction hard-codes a resource location.",
+        "p": 274
+      },
+      {
+        "side": "after",
+        "line": 3,
+        "text": "The returned self link identifies this representation. The client must first configure or discover an initial URI to fetch it; it cannot bootstrap from a link it has not received.",
+        "p": 277
+      },
+      {
+        "side": "after",
+        "line": 6,
+        "text": "The accounts relation supplies the meaning the client seeks. The server can change the destination while preserving the relation.",
+        "p": 277
+      }
+    ]
+  },
+  "quiz": [
+    {
+      "prompt": "What does WCF expose through OperationContract?",
+      "options": [
+        "A particular interface method as an RPC",
+        "The HTML rendering of a page",
+        "A guarantee that all callers remain compatible"
+      ],
+      "correct": 0,
+      "explanation": "OperationContract identifies callable operations inside the service contract. Generated clients still depend on their meaning.",
+      "p": 252
+    },
+    {
+      "prompt": "What does the accounts relation provide?",
+      "options": [
+        "An instruction to build every URL manually",
+        "The meaning of a link from the entry representation",
+        "A guarantee that the underlying service never fails"
+      ],
+      "correct": 1,
+      "explanation": "A link relation identifies the relationship of the target to the current resource so clients can select a transition.",
+      "p": 274
+    },
+    {
+      "prompt": "The accounts href moves, but the entry URI and relation stay compatible. What should the client do?",
+      "options": [
+        "Construct the old accounts URL itself.",
+        "Use self as the new accounts target.",
+        "Follow the current accounts href."
+      ],
+      "correct": 2,
+      "explanation": "The entry URI starts navigation; accounts identifies the target transition, whose href may change. A failed entry URI still prevents fetching that representation.",
+      "p": 277,
+      "dilemma": true
+    }
+  ],
+  "terms": [
+    {
+      "term": "RPC",
+      "definition": "A remote procedure call that exposes a named operation across a network.",
+      "p": 252
+    },
+    {
+      "term": "Link relation",
+      "definition": "A label indicating a link’s relationship to its current resource.",
+      "p": 274
+    },
+    {
+      "term": "HAL",
+      "definition": "A media type for representations containing hypermedia links, used in the chapter’s example.",
+      "p": 277
+    }
+  ],
+  "decision": {
+    "steps": [
+      {
+        "prompt": "A client starts at a known HAL entry URI and follows the accounts relation. The server moves only the accounts target, preserving the relation and media type. Predict what happens to the client, then explain what changes if the initial URI itself stops working.",
+        "rubric": [
+          "A compatible client reads the new accounts href from the entry representation instead of constructing the old target.",
+          "The initial URI must be configured or discovered before fetching the representation; self cannot bootstrap an unavailable entry.",
+          "State that relation meaning and media type remain contracts; resolve relative links or expand supplied templates when applicable."
+        ]
+      }
+    ],
+    "pages": [
+      274,
+      277,
+      279,
+      299,
+      300
+    ]
+  },
+  "workshop": {
+    "tables": [
+      {
+        "title": "HTTP methods and resource actions in the book’s examples",
+        "columns": [
+          "URI",
+          "Verb",
+          "Action"
+        ],
+        "rows": [
+          [
+            "/accounts/user123",
+            "GET",
+            "Read the resource."
+          ],
+          [
+            "/accounts/user123",
+            "DELETE",
+            "Delete the resource."
+          ],
+          [
+            "/accounts/user123",
+            "PUT",
+            "Create at this URI."
+          ],
+          [
+            "/accounts/user123/addresses",
+            "POST",
+            "Update the resource."
+          ]
+        ],
+        "pages": [
+          266
+        ],
+        "sourceTable": "13-1"
+      },
+      {
+        "title": "HTTP status code groups with examples from the book",
+        "columns": [
+          "Status code group",
+          "Definition",
+          "Example"
+        ],
+        "rows": [
+          [
+            "1xx",
+            "Informational",
+            "The book notes that these responses are uncommon."
+          ],
+          [
+            "2xx",
+            "Success",
+            "The server returns the requested resource."
+          ],
+          [
+            "3xx",
+            "Redirection",
+            "The requested resource has moved to another address."
+          ],
+          [
+            "4xx",
+            "Client error",
+            "The request contains an invalid parameter value."
+          ],
+          [
+            "5xx",
+            "Server error",
+            "A bug prevents the API from returning the resource."
+          ]
+        ],
+        "pages": [
+          267
+        ],
+        "sourceTable": "13-2"
+      }
+    ],
+    "examples": [
+      {
+        "title": "Follow a request from the HTTP response to the feed",
+        "steps": [
+          "Adapted trace using invented accounts. A-9 follows A-12. Starting at the HAL entry point, take the accounts link, the selected account and its followers link. POST the follower’s account ID. The first table illustrates possible uses of methods and the second gives examples within status families. Here the concrete contract for a POST comes from the followers endpoint.",
+          "Listing 13-18 creates BeganFollowing and calls the persister before constructing a redirect to the followers route. Listing 13-20 appends to the BeganFollowing stream with a fresh event ID on each call. The sample followers GET returns canned data. A redirect identifies the next HTTP resource. Progress in Discovery must be observed separately.",
+          "Run two failure injections against a design that confirms a durable append before replying. If the store rejects the append before writing anything, there is no event for Discovery and this sample has no automatic store-and-forward recovery. If the append commits and the HTTP reply is lost, the event is already available to the publisher. A fresh POST can append a second event with another ID. A timeout gives the caller the same symptom in both cases.",
+          "In an adapted write contract, retry the same logical follow with the same request key. Atomically save the key and the outcome with the append, then return that outcome on a matching retry. Verify the request-key scope and reject reuse with changed intent. A later genuine re-follow gets a new request key. Feed consumers deduplicate re-delivery by event ID. This alone would treat two separately appended events as distinct."
+        ],
+        "listings": [
+          "13-17",
+          "13-18",
+          "13-19",
+          "13-20"
+        ],
+        "pages": [
+          266,
+          267,
+          287,
+          288,
+          289,
+          290,
+          291,
+          304
+        ]
+      },
+      {
+        "title": "Resume Discovery after a crash or a missing checkpoint",
+        "steps": [
+          "In the adapted trace the HAL entry point links to the beganfollowing feed. Discovery follows it with GET and receives 200 with application/atom+xml. Listing 13-22 maps the stored event ID into the Atom entry ID. Listing 13-23 calls ReadStreamEventsForward(stream, 0, 20, false), starting from position 0. The surrounding description says it reads the latest 20 backward. A production recovery design needs an explicitly tested ordering and archive contract.",
+          "Assume that contract supplies the invented IDs E40, E41 and E42 in stream order. With the last confirmed ID E40 present, the sample starts immediately after E40. Suppose the effect for E41 commits and the process crashes before observing an updated checkpoint. The sample checkpoint is a static process field. On a restart it is empty. With a durable but stale E40 checkpoint, E41 would still be selected again.",
+          "Adaptation shown in pseudocode below. Use one active consumer per feed. For a local projection, commit the projection and checkpoint together for each item in stream order. If the effect needs an external call, stage a local outgoing instruction in that transaction and use an appropriate downstream identity. Inject a crash on each side of the commit. Before the commit E41 still needs work. After the commit only E42 remains.",
+          "Now assume a paged feed where E40 is on a prior archive. In Listing 13-28, a successful fetch with E40 absent yields index -1 and Skip(0). This selects the whole returned page and can replay entries or miss the intervening archive. Test a restart that follows archive links and verifies continuity from E40 before advancing. Surface a recovery gap if the checkpoint or the intervening history cannot be found."
+        ],
+        "code": "page = fetchOrderedHistoryFromCheckpoint()\nfor entry in verifiedEntriesAfter(checkpoint, page):\n  transaction:\n    applyLocalEffectOrStageOutgoing(entry.id, entry.payload)\n    saveCheckpoint(entry.id)",
+        "listings": [
+          "13-22",
+          "13-23",
+          "13-24",
+          "13-25",
+          "13-26",
+          "13-28"
+        ],
+        "pages": [
+          296,
+          297,
+          298,
+          299,
+          300,
+          301
+        ]
+      }
+    ],
+    "dilemma": {
+      "id": "chapter-13-archive-recovery-v1",
+      "prompt": "Discovery restarts after a long outage. Its last durable Atom entry ID has fallen off the live page. The publisher provides ordered archive links and stable entry IDs, but entry timestamps may change on re-serving. Old notifications cannot safely be repeated, and the old consumer retained the checkpoint ID alone. Discovery can deploy a fix today with no publisher change. How should it resume and decide whether it can safely send new notifications?",
+      "options": [
+        "Find the checkpoint ID through the archive links and establish contiguous stream order after it. Commit each new notification intent with its checkpoint. Hold progress on any gap.",
+        "Replay all retrievable archives into a fresh projection using timestamps to suppress old notifications. Change over when the replay reaches the live feed.",
+        "Resume at the oldest live entry with persistent event-ID deduplication. Alert if the live page changes again during processing and keep the old checkpoint for an audit."
+      ],
+      "correct": 0,
+      "explanation": "The already committed checkpoint identifies the boundary between old and new notifications. Linking to it and validating the intervening sequence covers the entries absent from the live page. Restarting at the live head is viable if the publisher guarantees that no unread event can leave it. Rebuilding from history can work for a rebuildable, isolated projection or where all prior notification IDs are durably available. Changing timestamps cannot supply the missing boundary in this case.",
+      "pages": [
+        296,
+        298,
+        299,
+        300,
+        301
+      ]
+    }
+  }
+}

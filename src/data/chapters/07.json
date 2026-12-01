@@ -1,0 +1,235 @@
+{
+  "id": 7,
+  "subtitle": "Choose a relationship that reflects real team influence",
+  "problem": {
+    "text": "A context can depend on another team's model and release priorities without the dependency being visible, leaving its own model exposed to unwanted change.",
+    "p": 94
+  },
+  "solution": {
+    "text": "Map the actual technical and organizational relationships, identify upstream influence, and choose translation, sharing or conformity deliberately.",
+    "p": 92
+  },
+  "tradeoff": {
+    "text": "An anticorruption layer protects the downstream model but costs work to build and maintain. Conformity saves translation effort while accepting the supplier's model.",
+    "p": 100
+  },
+  "sections": [
+    {
+      "title": "Map reality, including politics",
+      "text": "A context map records the landscape as it is, including team ownership, dependencies and influence. A technically simple change may still wait for another team's priorities or release schedule.",
+      "p": 94
+    },
+    {
+      "title": "Translate when the local model needs protection",
+      "text": "An anticorruption layer translates the supplier’s representation into the concepts the downstream model uses. The book illustrates a layer between Commerce and Order Management to protect a model when the other interface is owned elsewhere.",
+      "p": 95
+    },
+    {
+      "title": "Share only an overlap that teams can maintain together",
+      "text": "A shared kernel deliberately shares part of the model and its code. A change made for one context can break the other, so agree on joint tests and coordination before sharing it.",
+      "p": 97
+    },
+    {
+      "title": "Conform when there is little influence and translation is too costly",
+      "text": "A conformist accepts the upstream terms or model for the integration. It saves translation effort and leaves the downstream exposed to upstream changes. A valuable model that would be distorted by the upstream’s terms argues for translation instead.",
+      "p": 100
+    },
+    {
+      "title": "Publish a common service for multiple consumers",
+      "text": "An open host service offers a well-defined integration protocol. In the book example Sales exposes a simplified order through a published language. This is useful when several consumers have similar needs, although downstream teams can still translate it locally.",
+      "p": 97
+    },
+    {
+      "title": "Upstream is influence, not hierarchy",
+      "text": "A downstream model depends on the upstream model and may need to change when the upstream interface changes. A customer–supplier relationship makes room for downstream needs in the upstream team's planning.",
+      "p": 99
+    },
+    {
+      "title": "Use the map as a diagnostic",
+      "text": "A map can reveal unowned process steps between departments as well as integration risks. Keep it current and use it to ask who can actually make a needed change.",
+      "p": 102
+    }
+  ],
+  "takeaways": [
+    {
+      "text": "Draw the dependency direction and name the team that controls each side before selecting an integration approach.",
+      "p": 99
+    },
+    {
+      "text": "Ask whether the upstream team will collaborate and whether the cost of translation is justified by the downstream model's value.",
+      "p": 100
+    }
+  ],
+  "diagram": {
+    "title": "Choose an integration relationship",
+    "p": 94,
+    "nodes": [
+      {
+        "id": "teams",
+        "label": "Team relationship",
+        "detail": "Map which upstream model influences the downstream and how much the downstream can influence releases. Then weigh model fit, translation cost and the need to serve several consumers.",
+        "p": 94
+      },
+      {
+        "id": "acl",
+        "label": "ACL",
+        "detail": "Use an anticorruption layer when an upstream term or representation would distort the local model. The downstream owns and maintains the translation.",
+        "p": 96
+      },
+      {
+        "id": "conform",
+        "label": "Conformist",
+        "detail": "Accept the upstream model when the downstream has little influence and a translation layer costs more than it is worth. The downstream takes on the upstream model’s terms and changes.",
+        "p": 100
+      },
+      {
+        "id": "shared",
+        "label": "Shared Kernel",
+        "detail": "Two teams can deliberately share a small overlapping model if they can coordinate changes, integrate frequently and test the shared code together.",
+        "p": 97
+      },
+      {
+        "id": "ohs",
+        "label": "Open Host Service",
+        "detail": "An upstream service can publish one protocol for several consumers with similar needs. A consumer can still translate that protocol locally if its own language differs.",
+        "p": 97
+      }
+    ],
+    "edges": [
+      {
+        "from": "teams",
+        "to": "acl",
+        "label": "translate"
+      },
+      {
+        "from": "teams",
+        "to": "conform",
+        "label": "adopt"
+      },
+      {
+        "from": "teams",
+        "to": "shared",
+        "label": "share"
+      },
+      {
+        "from": "teams",
+        "to": "ohs",
+        "label": "publish"
+      }
+    ]
+  },
+  "code": {
+    "title": "Expose the cross-context path",
+    "origin": "Original counterexample followed by the RPC example in Chapter 11, p. 164. The excerpt illustrates the distinct Sales, Billing and Shipping contexts discussed by the map in Chapter 7.",
+    "before": {
+      "label": "Original counterexample · hidden dependency",
+      "p": 94,
+      "code": "public void Complete(Order order)\n{\n    sharedOrder.Status = 2;\n}"
+    },
+    "after": {
+      "label": "Book example · context calls",
+      "p": 164,
+      "code": "var order = salesBoundedContext.CreateOrder(orderRequest);\nvar paymentStatus = billingBoundedContext.ProcessPaymentFor(order);\nif (paymentStatus.IsSuccessful)\n{\n    shippingBoundedContext.ArrangeShippingFor(order);\n}"
+    },
+    "annotations": [
+      {
+        "side": "before",
+        "line": 3,
+        "text": "The invented shared mutation conceals which context owns the change and who depends on it.",
+        "p": 94
+      },
+      {
+        "side": "after",
+        "line": 2,
+        "text": "Billing participates after Sales creates the order, a relationship worth mapping.",
+        "p": 164
+      },
+      {
+        "side": "after",
+        "line": 5,
+        "text": "Shipping follows successful payment. Map the dependency before deciding whether these calls should be synchronous or use a message.",
+        "p": 164
+      }
+    ]
+  },
+  "quiz": [
+    {
+      "prompt": "What should a context map capture?",
+      "options": [
+        "The actual technical and team relationships",
+        "Only the architecture the team wishes it had",
+        "Only database foreign keys"
+      ],
+      "correct": 0,
+      "explanation": "A useful map reflects present reality, including awkward dependencies and team influence.",
+      "p": 92
+    },
+    {
+      "prompt": "What is a consequence of a shared kernel?",
+      "options": [
+        "Neither team can affect the other",
+        "Changes to shared code can break another team and need coordinated tests",
+        "The teams no longer share code"
+      ],
+      "correct": 1,
+      "explanation": "A shared kernel deliberately creates a shared code dependency, so both teams need to coordinate and test it.",
+      "p": 97
+    },
+    {
+      "prompt": "Auction’s common result contract has every fact Reporting needs. Where should Reporting’s different meaning be introduced?",
+      "options": [
+        "In Auction’s contract for every consumer",
+        "In each consumer using Reporting’s model",
+        "At Reporting’s incoming boundary"
+      ],
+      "correct": 2,
+      "explanation": "The upstream open host service can serve multiple consumers while Reporting maintains a local translation. If the contract lacks facts, negotiate what is needed.",
+      "p": 97,
+      "dilemma": true
+    }
+  ],
+  "terms": [
+    {
+      "term": "Context map",
+      "definition": "A current picture of relationships among bounded contexts and the teams responsible for them.",
+      "p": 92
+    },
+    {
+      "term": "Anticorruption layer (ACL)",
+      "definition": "A translation boundary that protects a local model from an external model.",
+      "p": 96
+    },
+    {
+      "term": "Conformist",
+      "definition": "A downstream relationship in which the upstream model is adopted rather than translated.",
+      "p": 100
+    },
+    {
+      "term": "Shared kernel",
+      "definition": "A deliberately shared part of a model that requires coordinated change.",
+      "p": 97
+    },
+    {
+      "term": "Open Host Service (OHS)",
+      "definition": "An upstream integration service that exposes a common, documented protocol for consumers, often paired with a published language.",
+      "p": 97
+    }
+  ],
+  "decision": {
+    "steps": [
+      {
+        "prompt": "Auction publishes a common result contract for Listings, Receipts and Reporting. Reporting alone needs a different meaning of result. What should Auction publish, and how should Reporting use it? What if the contract lacks the facts needed for a faithful translation?",
+        "rubric": [
+          "Keep Auction’s common open host contract for the consumers; Reporting may own a local translation into its own meaning.",
+          "Translate only if the published facts support a faithful mapping; test a concrete result against both definitions.",
+          "If the contract lacks required facts, ask the teams to clarify or negotiate an additional field rather than inventing the missing meaning."
+        ]
+      }
+    ],
+    "pages": [
+      95,
+      97,
+      98
+    ]
+  }
+}

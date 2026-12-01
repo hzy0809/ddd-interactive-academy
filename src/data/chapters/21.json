@@ -1,0 +1,384 @@
+{
+  "id": 21,
+  "subtitle": "Design an explicit aggregate contract around the persistence strategy",
+  "problem": {
+    "text": "A generic CRUD contract can promise that customers are removable even when their lifecycle allows only deactivation. Free-form queries also conceal the use cases and make their fetch paths hard to tune.",
+    "p": 484
+  },
+  "solution": {
+    "text": "Expose collection operations and retrieval methods named for the use cases of one aggregate type. Keep framework-specific queries inside the implementation and let the application coordinate any shared transaction through its unit of work.",
+    "p": 493
+  },
+  "tradeoff": {
+    "text": "A collection-like repository can omit Save when the persistence mechanism tracks changes. A store or mapping strategy without that support requires explicit save or equivalent tracking. The abstraction must match actual implementation behavior.",
+    "p": 497
+  },
+  "sections": [
+    {
+      "title": "Decide whether the repository earns its cost",
+      "text": "Direct framework access can suit a simple CRUD context. A rich auction model benefits from a contract that retrieves and persists aggregate roots without exposing table shape or query mechanics. Its purpose is room for the domain model to evolve away from storage concerns.",
+      "p": 481
+    },
+    {
+      "title": "Specific contract, shared implementation",
+      "text": "The generic Customer contract exposes Remove even though the implementation throws for it. Use a specific interface with operations the lifecycle permits. A generic helper can still eliminate repeated implementation code by composition, and an existing framework can be called directly inside the adapter.",
+      "p": 484
+    },
+    {
+      "title": "Find and own a transaction boundary",
+      "text": "The loyalty-points use case changes both the order and loyalty account. Its repositories and application service must share the same NHibernate session for the commit to cover their changes. Two repositories with unrelated sessions do not become atomic just because the service calls one Commit.",
+      "p": 494
+    },
+    {
+      "title": "Choose mapping that preserves encapsulation",
+      "text": "Prefer direct mapping when the framework can persist the encapsulated model. In the Basket memento example, an ORM-hostile model can expose a snapshot for mapping and reconstruction instead of adding public setters that bypass behavior. The decision buys encapsulation at the cost of mapping and round-trip tests.",
+      "p": 489
+    },
+    {
+      "title": "Choose automatic tracking or explicit Save",
+      "text": "When the ORM tracks the loaded object, the use case can call domain behavior and commit its unit of work. If it mutates a detached aggregate whose mapped storage representation is tracked separately, it must explicitly map and save the change or register equivalent work. Omit that step and Commit may have nothing to write.",
+      "p": 498
+    },
+    {
+      "title": "Use a repository to protect a model from legacy storage",
+      "text": "A brownfield Customer aggregate can be reconstructed across existing tables or stores while its contract remains aggregate-shaped. Mapping ownership is a repository responsibility. Any requirement for atomic updates across the actual stores still needs a supported transaction strategy.",
+      "p": 499
+    },
+    {
+      "title": "Version comparison at commit detects stale bids",
+      "text": "In the NHibernate auction example, a bid based on a stale version fails at commit. The service clears its session and re-evaluates the bid against the refreshed auction. A higher competing bid or an expired auction can change the answer, so simply resubmitting the old write loses the protection. The prose on p. 503 mislabels version comparison: an atomic expected-version check is optimistic concurrency; locking before the decision is pessimistic.",
+      "p": 529
+    },
+    {
+      "title": "Use reporting queries for reporting needs",
+      "text": "A report showing two fields from each of hundreds of auctions need not hydrate every Auction. Query the read data directly and reserve aggregate retrieval for behavior that needs invariant state. Restrict IQueryable to the adapter when a repository must own the supported fetch paths.",
+      "p": 507
+    },
+    {
+      "title": "Direct mapping with NHibernate",
+      "text": "AuctionRepository uses the application’s ISession and the NHibernate mapping to load the Auction. The repository can look like a collection because the session owns change tracking. This depends on operating on the instance attached to that unit of work.",
+      "p": 532
+    },
+    {
+      "title": "Document sessions with RavenDB",
+      "text": "AuctionRepository loads and stores auction documents through the IDocumentSession and uses the Auction ID as the document ID. The session commits the registered work. This can simplify mapping when the document shape suits the aggregate.",
+      "p": 555
+    },
+    {
+      "title": "Track the storage DTO in the book’s EF 6.0.2 example",
+      "text": "The example maps a snapshot into AuctionDTO because the tracked storage representation differs from the aggregate. The explicit Save copies the new domain state into that tracked representation. Mutating only the in-memory Auction leaves the DTO unchanged.",
+      "p": 569
+    },
+    {
+      "title": "Register writes explicitly with Dapper",
+      "text": "The hand-written unit of work registers added and changed data with the corresponding repository. On Commit it calls repository methods inside a TransactionScope. This gives control over the SQL while making the team responsible for registration, transaction behavior and conflict detection.",
+      "p": 591
+    }
+  ],
+  "takeaways": [
+    {
+      "text": "Name repository methods from the domain use case and retain the freedom to optimize their infrastructure implementation.",
+      "p": 493
+    },
+    {
+      "text": "Test the actual commit and conflict behavior of the selected persistence implementation. An interface alone does not guarantee change tracking.",
+      "p": 497
+    }
+  ],
+  "diagram": {
+    "title": "Design an explicit aggregate contract around the persistence strategy",
+    "p": 480,
+    "nodes": [
+      {
+        "id": "service",
+        "label": "Use case",
+        "detail": "The application service retrieves aggregates and coordinates a business task.",
+        "p": 480
+      },
+      {
+        "id": "repo",
+        "label": "Repository",
+        "detail": "An explicit contract names aggregate retrieval and collection operations in domain terms.",
+        "p": 492
+      },
+      {
+        "id": "uow",
+        "label": "Unit of work",
+        "detail": "A unit of work tracks changes and coordinates the transaction.",
+        "p": 493
+      },
+      {
+        "id": "store",
+        "label": "Store",
+        "detail": "The NHibernate AuctionRepository persists and retrieves through its shared session.",
+        "p": 532
+      }
+    ],
+    "edges": [
+      {
+        "from": "service",
+        "to": "repo",
+        "label": "retrieves through"
+      },
+      {
+        "from": "service",
+        "to": "uow",
+        "label": "commits through"
+      },
+      {
+        "from": "repo",
+        "to": "store",
+        "label": "maps to"
+      },
+      {
+        "from": "uow",
+        "to": "store",
+        "label": "coordinates writes"
+      }
+    ]
+  },
+  "code": {
+    "title": "Give the same use case an explicit repository query",
+    "origin": "Chapter 21, Listing 21-13, p. 492, and Listing 21-14, pp. 492–493. Both interfaces omit the namespace wrapper.",
+    "before": {
+      "label": "Book’s open-query contract",
+      "code": "public interface ICustomerRepository\n{\n    Customer FindBy(Guid id);\n    IEnumerable<Customer> FindAllThatMatch(Query query);\n    IEnumerable<Customer> FindAllThatMatch(String hql);\n    void Add(Customer customer);\n}",
+      "p": 492
+    },
+    "after": {
+      "label": "Faithful shortened C# adaptation",
+      "code": "public interface ICustomerRepository\n{\n    Customer FindBy(Guid id);\n    IEnumerable<Customer> FindAllThatAreDeactivated();\n    IEnumerable<Customer> FindAllThatAreOverAllowedCredit();\n    void Add(Customer customer);\n}",
+      "p": 493
+    },
+    "annotations": [
+      {
+        "side": "before",
+        "line": 4,
+        "text": "Each caller can invent a different filter. The interface names none of the supported retrieval use cases.",
+        "p": 492
+      },
+      {
+        "side": "before",
+        "line": 5,
+        "text": "The HQL overload exposes the persistence query language to callers of the domain contract.",
+        "p": 492
+      },
+      {
+        "side": "after",
+        "line": 4,
+        "text": "A deactivation lookup has an explicit contract and an implementation the adapter can tune.",
+        "p": 493
+      },
+      {
+        "side": "after",
+        "line": 5,
+        "text": "The adapter can choose a different fetch path for credit limits while callers retain the same domain-oriented method.",
+        "p": 493
+      }
+    ]
+  },
+  "quiz": [
+    {
+      "prompt": "What does the unit of work coordinate?",
+      "options": [
+        "Only a screen layout.",
+        "Changes to aggregates and their transaction.",
+        "The naming of C# classes."
+      ],
+      "correct": 1,
+      "explanation": "The unit of work tracks changes during a task and coordinates commit or rollback.",
+      "p": 493
+    },
+    {
+      "prompt": "An application changes a detached Auction, but its ORM tracks only mapped AuctionDTO objects. How does it make the change durable?",
+      "options": [
+        "Commit, because every object in the application is automatically tracked.",
+        "Expose an IsDirty flag on Auction and skip mapping.",
+        "Explicitly map and save the Auction through the repository, then commit the unit of work."
+      ],
+      "correct": 2,
+      "explanation": "The ORM session tracks the DTO. The sample repository’s explicit Save copies the aggregate snapshot into it before the application commits. Change the Auction and commit, then read it in a new unit of work before and after adding the map-to-DTO Save step.",
+      "p": 569,
+      "dilemma": true
+    },
+    {
+      "prompt": "A unit of work tracks the DTO. Only the detached Auction is modified before commit. What will a fresh unit of work read?",
+      "options": [
+        "The old value held by the tracked DTO.",
+        "The new value held by the detached Auction.",
+        "A conflict from two dirty tracked instances."
+      ],
+      "correct": 0,
+      "explanation": "Tracking the DTO does not track the detached Auction. Map its snapshot to the DTO and commit, then verify the new value from a fresh unit of work.",
+      "p": 569,
+      "dilemma": true
+    }
+  ],
+  "terms": [
+    {
+      "term": "Repository",
+      "definition": "An explicit domain-facing contract for retrieving and managing a collection of aggregate roots.",
+      "p": 492
+    },
+    {
+      "term": "Unit of work",
+      "definition": "A mechanism that tracks changes during a business task and coordinates persistence transaction completion.",
+      "p": 493
+    },
+    {
+      "term": "Memento",
+      "definition": "A snapshot representation used to transfer or restore object state without exposing all state as mutable public properties.",
+      "p": 489
+    },
+    {
+      "term": "Persistence ignorance",
+      "definition": "Keeping storage mechanics out of the domain model while infrastructure maps and persists aggregate state.",
+      "p": 479
+    }
+  ],
+  "decision": {
+    "steps": [
+      {
+        "prompt": "The same Auction change is made in two paths. In the first, an EF 6.0.2 unit of work tracks only a separate AuctionDTO while the domain Auction is detached. In the second, the unit of work directly tracks the loaded mutable Auction. Predict what a fresh unit of work reads after commit in each path, and how you would test an explicit mapping step.",
+        "rubric": [
+          "With only the DTO tracked, modifying the detached Auction and committing alone leaves the old persisted state; map its snapshot into the tracked DTO through Save and commit to persist the change.",
+          "When the loaded Auction itself is tracked in the same unit of work, dirty checking and commit can persist the mutation without a separate Save; explicit equivalent registration/flush also works if automatic tracking is disabled.",
+          "Read in a fresh unit of work before and after adding the mapping step, and confirm which instance the live command path tracks and which context commits."
+        ]
+      }
+    ],
+    "pages": [
+      497,
+      498,
+      558,
+      569
+    ]
+  },
+  "workshop": {
+    "tables": [
+      {
+        "title": "Compare four persistence paths using the same two bids",
+        "columns": [
+          "Persistence path",
+          "What commits or rejects the stale write?",
+          "Fresh read after the conflict, before retry"
+        ],
+        "rows": [
+          [
+            "Book’s NHibernate sample",
+            "The shared session tracks Auction and saves BidHistory. The <version> mapping makes a stale Auction update fail during flush or commit.",
+            "Auction v8 with A winning, and only the two history rows from A’s attempt, if the Auction update and all history inserts share the transaction."
+          ],
+          [
+            "Book’s RavenDB sample",
+            "The session tracks the loaded auction and stages each Bid with Store. The example explicitly enables optimistic concurrency, so SaveChanges checks the loaded document Etag.",
+            "Hold the retry. Read A’s auction document and the two Bid documents from its attempt in a fresh session. Check index freshness before using a history query to infer rollback."
+          ],
+          [
+            "Book’s Entity Framework 6 sample",
+            "The context tracks AuctionDTO. Save copies the domain snapshot into that DTO before SaveChanges checks the mapped Version token. The snapshot mapping shows the value being copied and leaves advancement to be verified.",
+            "First establish that A’s commit changed the stored token. If it stays at v7, both writers can match v7. Try B’s write and inspect the auction and history in a fresh context."
+          ],
+          [
+            "Book’s Dapper / ADO.NET sample",
+            "The unit of work runs the history insert first, then updates Auction by ID and loaded version. That update must affect exactly one row.",
+            "Auction v8 with A winning, and only the two history rows from A’s attempt, if every write connection enlists in the scope."
+          ],
+          [
+            "Failure control with B’s history inserts autocommitted",
+            "The same SQL version predicate rejects B’s Auction update. B’s history inserts already committed on a connection outside the scope.",
+            "Auction v8 with A winning, but all four new rows from both attempts."
+          ]
+        ],
+        "pages": [
+          528,
+          529,
+          530,
+          532,
+          533,
+          535,
+          549,
+          550,
+          554,
+          556,
+          567,
+          569,
+          570,
+          573,
+          583,
+          587,
+          589,
+          590,
+          591
+        ]
+      }
+    ],
+    "examples": [
+      {
+        "title": "Walk two offers through the same version guard",
+        "steps": [
+          "Use an open Auction at v7 with a third bidder leading at 89 and an incumbent maximum of 90. A and B separately load v7 and offer maxima of 120 and 110. On v7, each attempt generates the incumbent’s last bid at 90, then the challenger’s winning bid at 91. Hold both after their reads, then let A finish committing before B writes. Use an isolation setting that permits this order.",
+          "In the Dapper / ADO.NET sample, each BidPlaced registers a history insert, and Save copies the Auction snapshot and registers the update. Commit calls the inserts before the update. A’s update matches one row and stores v8. B’s history inserts can execute, but its Auction update matches zero rows because it still expects v7.",
+          "The zero-row update throws before Complete. When the scope exits, B’s enlisted inserts roll back. The C# listings create separate SqlConnections inside the ambient scope, so confirm that every write connection actually enlists and that any required transaction promotion is supported. Complete signals success to the transaction manager. Judge the result after the owning transaction ends.",
+          "Repeat the same two attempts on the historical NHibernate path. The shared session tracks Auction and saves BidHistory. The mapped version makes B’s stale Auction flush fail. Rollback covers any writes already executed on its transaction. Use the trace to check the ORM’s actual SQL and flush order.",
+          "Pause at the outer retry boundary and read both Auction and BidHistory from a fresh unit of work. Expect A at v8 and two new rows from A’s attempt. As a failure control, autocommit B’s history inserts outside the scope and verify that B still gets a conflict while both its rows survive. If B retries while the auction is still open, reload v8. B’s new bid at 110 and A’s proxy bid at 111 can now commit. A still leads, with price 111 at v9."
+        ],
+        "formula": "WHERE Id = @Id AND Version = @PreviousVersion. A moves v7 → v8 (1 row). B expects v7 at v8 (0 rows).",
+        "code": "// Adapted C# pseudocode\nusing (var scope = new TransactionScope())\n{\n    InsertBidHistory(bids);\n    int rows = UpdateAuction(id, loadedVersion, loadedVersion + 1);\n    if (rows != 1) throw new ConcurrencyException();\n    scope.Complete();\n}",
+        "listings": [
+          "21-37",
+          "21-39",
+          "21-42",
+          "21-50",
+          "21-51",
+          "21-53",
+          "21-54",
+          "21-109",
+          "21-112",
+          "21-113",
+          "21-114"
+        ],
+        "pages": [
+          517,
+          519,
+          520,
+          522,
+          523,
+          528,
+          529,
+          530,
+          532,
+          533,
+          535,
+          582,
+          583,
+          585,
+          586,
+          587,
+          589,
+          590,
+          591
+        ]
+      }
+    ],
+    "dilemma": {
+      "id": "chapter-21-bid-history-rollback-v1",
+      "prompt": "Support sees an auction still led by A and a new BidHistory row attributed to B. The log records a ConcurrencyException for B. An automatic retry can also write history without changing who wins. The history row has no attempt ID, and BidHistory is supposed to describe committed bid effects. Which investigation can decide whether the rejected attempt leaked a write?",
+      "options": [
+        "Compare B’s logged offer against A’s current maximum and classify the row using the currently loaded state. Use BidHistory timestamps to check whether B was likely still eligible.",
+        "Trace one complete command with retries enabled and compare the final winner plus history count against a serial run of the same bids. Treat matching outcomes as evidence of rollback.",
+        "Correlate the failed and retried attempts with transaction and row identifiers. Reproduce the conflict with retry held, then read Auction and BidHistory from a fresh unit of work."
+      ],
+      "correct": 2,
+      "explanation": "The same final winner and one B row can arise from a leaked insert or a later legitimate retry. Observe the failed attempt after its transaction ends and before the retry writes. A surviving B row in that controlled run directs attention to enlistment. If attempt-level transaction and row traces already establish which write committed, they can resolve the incident without reproducing it. When the team only has the stated logs, the controlled run tests the mechanism without identifying the original row by itself.",
+      "pages": [
+        529,
+        583,
+        587,
+        589,
+        590,
+        591
+      ]
+    }
+  }
+}

@@ -1,0 +1,218 @@
+{
+  "id": 18,
+  "subtitle": "Record a domain fact and choose when to dispatch it",
+  "problem": {
+    "text": "A pizza order’s late delivery matters to the business, but coupling OrderForDelivery to each reaction makes new reactions intrusive and obscures the domain occurrence.",
+    "p": 406
+  },
+  "solution": {
+    "text": "Represent the occurrence as DeliveryGuaranteeFailed and let handlers react. An alternative records events on the entity and dispatches them after the operation, making the dispatch point explicit.",
+    "p": 407
+  },
+  "tradeoff": {
+    "text": "Decoupling handlers does not itself make database changes and message publication atomic. Internal events can carry domain objects, whereas external events should avoid exposing those objects across bounded contexts.",
+    "p": 408
+  },
+  "sections": [
+    {
+      "title": "Name what happened",
+      "text": "DeliveryGuaranteeFailed describes an occurrence after a promised delivery time is missed. A handler can subscribe to the event while the order remains responsible for confirming receipt.",
+      "p": 406
+    },
+    {
+      "title": "Internal and external forms",
+      "text": "The internal example carries OrderForDelivery. The external version carries OrderId, avoiding a dependency on another context’s domain object. The two forms serve different boundaries.",
+      "p": 408
+    },
+    {
+      "title": "Choose how handlers are invoked",
+      "text": "Immediate dispatch is compact for same-process reactions. The book also shows C# subscriptions, a static dispatcher with thread-local registrations, and recording for later dispatch. Use a mechanism with explicit registration lifetime and a dispatch point that fits the transaction.",
+      "p": 415
+    },
+    {
+      "title": "Recorded events and dispatch",
+      "text": "OrderForDelivery adds an event to RecordedEvents when its DeliveryGuaranteeOffer is not satisfied. The application service can dispatch the collection after the entity operation, rather than interleaving handler effects with that method.",
+      "p": 420
+    },
+    {
+      "title": "Test when a fact is recorded",
+      "text": "Invoke the domain behavior and inspect RecordedEvents as in the recorded-event test. A late first confirmation yields the fact. An on-time delivery and a repeated confirmation exercise the other branches.",
+      "p": 423
+    },
+    {
+      "title": "Transaction and asynchrony",
+      "text": "Handlers can initiate asynchronous workflows, but when one updates a database and another publishes a message the chapter calls for considering rollback and transaction boundaries explicitly.",
+      "p": 407
+    }
+  ],
+  "takeaways": [
+    {
+      "text": "Design an external event as a boundary contract. Do not leak the internal OrderForDelivery object across contexts.",
+      "p": 408
+    },
+    {
+      "text": "Choose and test the dispatch point. Recording an event is not the same observable step as completing all its handlers.",
+      "p": 419
+    }
+  ],
+  "diagram": {
+    "title": "Record a domain fact and choose when to dispatch it",
+    "p": 419,
+    "nodes": [
+      {
+        "id": "order",
+        "label": "Order",
+        "detail": "OrderForDelivery checks the delivery guarantee when confirming receipt.",
+        "p": 419
+      },
+      {
+        "id": "event",
+        "label": "Failed",
+        "detail": "DeliveryGuaranteeFailed represents the missed guarantee.",
+        "p": 406
+      },
+      {
+        "id": "dispatch",
+        "label": "Dispatcher",
+        "detail": "The service layer can dispatch events recorded on the entity.",
+        "p": 420
+      },
+      {
+        "id": "handler",
+        "label": "Handler",
+        "detail": "A registered handler responds to DeliveryGuaranteeFailed.",
+        "p": 407
+      }
+    ],
+    "edges": [
+      {
+        "from": "order",
+        "to": "event",
+        "label": "records"
+      },
+      {
+        "from": "event",
+        "to": "dispatch",
+        "label": "submitted to"
+      },
+      {
+        "from": "dispatch",
+        "to": "handler",
+        "label": "invokes"
+      }
+    ]
+  },
+  "code": {
+    "title": "Capture a missed guarantee",
+    "origin": "Chapter 18, Listing 18-16, p. 419. The C# adaptation retains the first-confirmation guard and late-delivery check. The before panel is authored.",
+    "before": {
+      "label": "Authored counterexample",
+      "code": "void ConfirmReceipt(DateTime delivered)\n{\n    Status = FoodDeliveryOrderSteps.Delivered;\n}",
+      "p": 419
+    },
+    "after": {
+      "label": "Faithful shortened C# adaptation",
+      "code": "public void ConfirmReceipt(DateTime delivered)\n{\n    if (Status != FoodDeliveryOrderSteps.Delivered)\n    {\n        TimeThatPizzaWasDelivered = delivered;\n        Status = FoodDeliveryOrderSteps.Delivered;\n        if (DeliveryGuaranteeOffer.IsNotSatisfiedBy(\n            TimeOfOrderBeingPlaced, TimeThatPizzaWasDelivered))\n        {\n            RecordedEvents.Add(new DeliveryGuaranteeFailed(this));\n        }\n    }\n}",
+      "p": 419
+    },
+    "annotations": [
+      {
+        "side": "before",
+        "line": 3,
+        "text": "A delivered status alone does not tell subscribers whether the order missed the promise.",
+        "p": 419
+      },
+      {
+        "side": "after",
+        "line": 3,
+        "text": "A second confirmation skips the operation, so it does not record the same fact again on this instance.",
+        "p": 419
+      },
+      {
+        "side": "after",
+        "line": 7,
+        "text": "The offer owns the rule for whether the delivery met its time promise.",
+        "p": 419
+      },
+      {
+        "side": "after",
+        "line": 10,
+        "text": "Record the failure for the application to dispatch after this operation.",
+        "p": 419
+      }
+    ]
+  },
+  "quiz": [
+    {
+      "prompt": "Which representation fits the chapter’s external event example?",
+      "options": [
+        "A live OrderForDelivery object.",
+        "A reference to an ORM session.",
+        "A correlating OrderId."
+      ],
+      "correct": 2,
+      "explanation": "The external event avoids coupling another context to the internal object.",
+      "p": 408
+    },
+    {
+      "prompt": "What happens immediately when an event is recorded on the entity?",
+      "options": [
+        "The event enters RecordedEvents.",
+        "Every handler must already have run.",
+        "The remote message is guaranteed delivered."
+      ],
+      "correct": 0,
+      "explanation": "The service layer can dispatch it later. Recording alone is not delivery.",
+      "p": 419
+    },
+    {
+      "prompt": "Confirming one late delivery raises a fact on the order. Then the transaction rolls back. What counts should the entity test and the external observer see?",
+      "options": [
+        "One recorded fact and one committed confirmation.",
+        "One recorded fact and zero committed confirmations.",
+        "Zero recorded facts and one committed confirmation."
+      ],
+      "correct": 1,
+      "explanation": "Record one fact in the order test. A rollback must leave zero external confirmations. With an outbox, verify order and pending publication commit together, then test relay separately.",
+      "p": 419,
+      "dilemma": true
+    }
+  ],
+  "terms": [
+    {
+      "term": "Domain event",
+      "definition": "An object representing a significant occurrence that has already happened in the domain.",
+      "p": 406
+    },
+    {
+      "term": "External event",
+      "definition": "A boundary-facing event whose representation avoids exposing internal domain objects.",
+      "p": 408
+    },
+    {
+      "term": "Recorded event",
+      "definition": "A fact retained on an entity for later dispatch rather than immediately invoking handlers.",
+      "p": 419
+    }
+  ],
+  "decision": {
+    "steps": [
+      {
+        "prompt": "An order receives a first late delivery confirmation. Assume the external event means a committed confirmation. The entity records the fact, but the transaction rolls back. What should the entity test and the consuming context observe? Specify how you would test publication if the order and an outbox entry share a transaction.",
+        "rubric": [
+          "The entity test observes exactly one in-memory DeliveryGuaranteeFailed for the first late confirmation; recording is not delivery.",
+          "After rollback the consuming context must see zero committed confirmations for that attempt.",
+          "Verify order state and pending outbox publication commit or roll back together, then test relay separately; a verified shared transaction over both effects is another option."
+        ]
+      }
+    ],
+    "pages": [
+      407,
+      408,
+      419,
+      420,
+      423,
+      424
+    ]
+  }
+}

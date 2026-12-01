@@ -1,0 +1,213 @@
+{
+  "id": 1,
+  "subtitle": "Separate business complexity from technical detail",
+  "problem": {
+    "text": "When domain rules and infrastructure concerns are tangled, even small business changes become difficult to understand and implement.",
+    "p": 4
+  },
+  "solution": {
+    "text": "Distill the problem, collaborate on a shared language, and protect models inside explicit contexts.",
+    "p": 7
+  },
+  "tradeoff": {
+    "text": "Careful modeling takes time. A low-value, short-lived area may justify a simpler solution if its boundary protects the core.",
+    "p": 9
+  },
+  "sections": [
+    {
+      "title": "Why a rewrite can repeat the problem",
+      "text": "A first release can deliver quickly while later enhancements become slow because the code no longer explains the business behavior. A rewrite alone does not establish the domain understanding or organization needed to prevent the same deterioration.",
+      "p": 5
+    },
+    {
+      "title": "Problem space and solution space",
+      "text": "First discover what the business does and where it differentiates, such as whether bidding or seller fees create distinctive value. Then design software models with explicit boundaries. A subdomain describes part of the problem, while a bounded context defines where a solution model applies.",
+      "p": 9
+    },
+    {
+      "title": "Distill and focus",
+      "text": "Break a large problem into subdomains and identify the core, the reason the software is being built. Invest the strongest modeling effort there. An off-the-shelf solution can leave more time for the differentiator.",
+      "p": 7
+    },
+    {
+      "title": "Language and boundaries",
+      "text": "Experts and developers evolve a ubiquitous language with the analysis and code models. A bounded context says where a model and its terms apply. A context map makes relationships between those models visible.",
+      "p": 8
+    },
+    {
+      "title": "A practice, not a framework",
+      "text": "Analysis and continued collaboration matter more than mechanically introducing entities or repositories. DDD does not require a particular framework, database, or single architecture.",
+      "p": 13
+    }
+  ],
+  "takeaways": [
+    {
+      "text": "Ask an expert to walk through a real business change and identify the terms the code obscures.",
+      "p": 11
+    },
+    {
+      "text": "Name the core and give conflicting uses of a term separate explicit contexts.",
+      "p": 12
+    }
+  ],
+  "diagram": {
+    "title": "From business strategy to software boundaries",
+    "p": 9,
+    "nodes": [
+      {
+        "id": "problem",
+        "label": "Problem space",
+        "detail": "Understand how the business works and where it differentiates. In an auction, that includes asking which parts of selling or bidding give the product its value.",
+        "p": 9
+      },
+      {
+        "id": "subdomain",
+        "label": "Subdomain",
+        "detail": "Distill the problem into coherent parts. Identify the core so the team can invest more heavily in its modeling and assess simpler options elsewhere.",
+        "p": 7
+      },
+      {
+        "id": "solution",
+        "label": "Solution space",
+        "detail": "Choose software models and architecture for the problems you identified. Use language agreed with domain experts to express a model in code.",
+        "p": 9
+      },
+      {
+        "id": "context",
+        "label": "Bounded context",
+        "detail": "State where a model and its terminology apply. A context map records how those boundaries interact when a business process spans them.",
+        "p": 8
+      }
+    ],
+    "edges": [
+      {
+        "from": "problem",
+        "to": "subdomain",
+        "label": "distill"
+      },
+      {
+        "from": "subdomain",
+        "to": "solution",
+        "label": "design for"
+      },
+      {
+        "from": "solution",
+        "to": "context",
+        "label": "bound"
+      }
+    ]
+  },
+  "code": {
+    "title": "Keep a business decision visible",
+    "origin": "Chapter 5, Listing 5-1, p. 64, adapted to show the auction guard and first-offer branch. The before panel is authored.",
+    "before": {
+      "label": "Original counterexample · opaque branch",
+      "p": 64,
+      "code": "public void PlaceBidFor(Bid bid, DateTime currentTime)\n{\n    if (flag && status == 1)\n        SaveRow(bid);\n}"
+    },
+    "after": {
+      "label": "Shortened C# adaptation",
+      "p": 64,
+      "code": "public void PlaceBidFor(Bid bid, DateTime currentTime)\n{\n    if (StillInProgress(currentTime))\n    {\n        if (FirstOffer())\n            PlaceABidForTheFirst(bid);\n        // Other bid cases omitted.\n    }\n}"
+    },
+    "annotations": [
+      {
+        "side": "after",
+        "line": 3,
+        "text": "StillInProgress names the business condition and makes its dependence on the time of the bid visible. Ask the expert what happens at the closing time. Before coding this guard, would you confirm whether a bid at closing is allowed or which column stores status? State an example and what you would ask.",
+        "p": 64
+      },
+      {
+        "side": "after",
+        "line": 5,
+        "text": "FirstOffer names a distinct case in the auction language.",
+        "p": 64
+      },
+      {
+        "side": "before",
+        "line": 3,
+        "text": "A flag and a numeric status hide the auction rule. Ask what makes an auction open for a bid.",
+        "p": 64
+      }
+    ]
+  },
+  "quiz": [
+    {
+      "prompt": "Why might a rewrite reproduce the old maintenance problem?",
+      "options": [
+        "A fresh codebase cannot support business rules",
+        "The team may retain the same missing domain understanding",
+        "A rewrite always uses the same database"
+      ],
+      "correct": 1,
+      "explanation": "The chapter warns that a greenfield rewrite can fall into the same disorganization unless its causes are addressed.",
+      "p": 6
+    },
+    {
+      "prompt": "What does a bounded context establish?",
+      "options": [
+        "Where a model and its terminology apply",
+        "A requirement that the entire enterprise use one vocabulary",
+        "A database technology for each team"
+      ],
+      "correct": 0,
+      "explanation": "A context gives a model a linguistic boundary so overlapping words can have precise meanings.",
+      "p": 12
+    },
+    {
+      "prompt": "What should the team confirm before implementing the closing-time guard?",
+      "options": [
+        "Which column stores the auction status",
+        "Which framework reads the system clock",
+        "Whether a bid at the closing instant is valid"
+      ],
+      "correct": 2,
+      "explanation": "Closing-time equality is a business rule. Ask the auction expert and test the instant before and at closing; the method name does not settle it.",
+      "p": 64,
+      "dilemma": true
+    }
+  ],
+  "terms": [
+    {
+      "term": "Problem domain",
+      "definition": "The subject area for which software is being built.",
+      "p": 6
+    },
+    {
+      "term": "Ubiquitous language",
+      "definition": "A shared language linking the conceptual and code models within a context.",
+      "p": 8
+    },
+    {
+      "term": "Bounded context",
+      "definition": "An explicit boundary within which a model has a consistent meaning.",
+      "p": 8
+    },
+    {
+      "term": "Problem space",
+      "definition": "The business problem and its subdomains, including the areas where the business needs to differentiate.",
+      "p": 9
+    },
+    {
+      "term": "Solution space",
+      "definition": "The software models and architectural boundaries chosen to address the problem.",
+      "p": 9
+    }
+  ],
+  "decision": {
+    "steps": [
+      {
+        "prompt": "A bid arrives just before an auction closes; another bid that meets all other conditions arrives exactly at closing. Before coding StillInProgress, what business rule would you confirm, and what examples would distinguish the possible answers?",
+        "rubric": [
+          "Identify whether a bid at the closing instant is accepted as a business policy, not a database-column choice.",
+          "Ask the auction expert about equality at the deadline; the method name alone does not settle it.",
+          "Contrast just-before and exactly-at-closing cases, accepting either equality outcome if confirmed by the expert."
+        ]
+      }
+    ],
+    "pages": [
+      6,
+      64
+    ]
+  }
+}

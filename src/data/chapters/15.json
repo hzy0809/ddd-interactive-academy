@@ -1,0 +1,210 @@
+{
+  "id": 15,
+  "subtitle": "Model a value by its meaning, equality and safe operations",
+  "problem": {
+    "text": "An auction winning bid represented by an integer leaves its unit and increment policy unclear. Callers can pass arbitrary numbers and duplicate domain rules outside the type.",
+    "p": 331
+  },
+  "solution": {
+    "text": "Price wraps Money and exposes BidIncrement and CanBeExceededBy, placing auction semantics where the type system and clients can see them. Value objects compare relevant attributes and can return new values from operations.",
+    "p": 332
+  },
+  "tradeoff": {
+    "text": "Fine-grained micro types can prevent parameter swaps and make context explicit, but wrappers with no additional behavior also add classes and indirection. The trade is worthwhile when the distinction helps prevent real confusion.",
+    "p": 347
+  },
+  "sections": [
+    {
+      "title": "Value without identity",
+      "text": "A BankAccount has an identity and a balance represented by Money. Replacing a balance with an equal amount does not require tracking the history or identity of the old Money instance.",
+      "p": 330
+    },
+    {
+      "title": "Auction language in types",
+      "text": "Price defines the minimum offer needed to beat the current amount. With a current price of 1.00 in the example, BidIncrement returns 1.20, so an offer of 1.19 fails and 1.20 succeeds. The bands belong to the auction’s rules.",
+      "p": 332
+    },
+    {
+      "title": "Equality and immutability",
+      "text": "Listing 15-4 compares Meters after rounding each distance to two decimal places. Listings 15-6 and 15-7 instead compare the raw DistanceInMeters, despite the book calling them equivalent. Choose the domain rule before refactoring: equal values must also produce equal hash codes for hash-based lookup. Money operations return new instances.",
+      "p": 334
+    },
+    {
+      "title": "Valid construction",
+      "text": "The sample Money validates decimal precision and non-negativity at construction. Those constraints belong to this example’s chosen domain. Another context may need different monetary rules.",
+      "p": 341
+    },
+    {
+      "title": "Shape a collection around its business meaning",
+      "text": "The PhoneBook example replaces a bare list with named home, work and mobile numbers. The richer type can enforce the permitted shape and makes clear how a caller should select a number.",
+      "p": 351
+    },
+    {
+      "title": "Map value semantics to storage",
+      "text": "A value object can be stored as a document component, in a custom serialized column, or with ORM mapping. A custom representation lets the domain remain cohesive but makes parsing, round trips and future format changes the adapter’s responsibility.",
+      "p": 355
+    }
+  ],
+  "takeaways": [
+    {
+      "text": "Test equality using separately constructed instances with equal attributes as well as unequal values.",
+      "p": 335
+    },
+    {
+      "text": "When a value changes, create a replacement and leave existing references observing the old value.",
+      "p": 339
+    }
+  ],
+  "diagram": {
+    "title": "Model a value by its meaning, equality and safe operations",
+    "p": 331,
+    "nodes": [
+      {
+        "id": "bid",
+        "label": "Winning bid",
+        "detail": "The auction example starts with an unclear primitive winning amount.",
+        "p": 331
+      },
+      {
+        "id": "price",
+        "label": "Price",
+        "detail": "Price exposes the bid increment and determines whether an offer can exceed it.",
+        "p": 332
+      },
+      {
+        "id": "money",
+        "label": "Money",
+        "detail": "Money models an amount used by Price and can enforce its own construction rules.",
+        "p": 341
+      },
+      {
+        "id": "new",
+        "label": "New value",
+        "detail": "Immutable operations return a new value rather than changing the existing one.",
+        "p": 339
+      }
+    ],
+    "edges": [
+      {
+        "from": "bid",
+        "to": "price",
+        "label": "modeled as"
+      },
+      {
+        "from": "price",
+        "to": "money",
+        "label": "wraps"
+      },
+      {
+        "from": "money",
+        "to": "new",
+        "label": "returns"
+      }
+    ]
+  },
+  "code": {
+    "title": "Put auction rules on Price",
+    "origin": "Chapter 15, Listing 15-3, p. 332. Shortened adaptation of Price, with the order of the two displayed methods reversed for reading. The before panel is authored.",
+    "before": {
+      "label": "Authored counterexample",
+      "code": "bool CanBid(int current, int offer)\n{\n    return offer > current;\n}",
+      "p": 331
+    },
+    "after": {
+      "label": "Faithful shortened C# adaptation",
+      "code": "public bool CanBeExceededBy(Money offer)\n{\n    return offer.IsGreaterThanOrEqualTo(BidIncrement());\n}\n\npublic Money BidIncrement()\n{\n    if (Amount.IsGreaterThanOrEqualTo(new Money(0.01m))\n        && Amount.IsLessThanOrEqualTo(new Money(0.99m)))\n        return Amount.add(new Money(0.05m));\n\n    if (Amount.IsGreaterThanOrEqualTo(new Money(1.00m))\n        && Amount.IsLessThanOrEqualTo(new Money(4.99m)))\n        return Amount.add(new Money(0.20m));\n\n    if (Amount.IsGreaterThanOrEqualTo(new Money(5.00m))\n        && Amount.IsLessThanOrEqualTo(new Money(14.99m)))\n        return Amount.add(new Money(0.50m));\n\n    return Amount.add(new Money(1.00m));\n}",
+      "p": 332
+    },
+    "annotations": [
+      {
+        "side": "before",
+        "line": 3,
+        "text": "A price above the current price passes even if the auction’s minimum increment is larger.",
+        "p": 331
+      },
+      {
+        "side": "after",
+        "line": 3,
+        "text": "The minimum offer is inclusive, so an offer equal to the threshold is allowed.",
+        "p": 332
+      },
+      {
+        "side": "after",
+        "line": 14,
+        "text": "For a current amount of 1.00, the method returns 1.20. BidIncrement returns the resulting threshold, not just the increment amount.",
+        "p": 332
+      }
+    ]
+  },
+  "quiz": [
+    {
+      "prompt": "The domain defines Meters equality at two decimal places. What should separately created 1.231 m and 1.234 m values do in a hash-based lookup?",
+      "options": [
+        "Compare unequal because their raw distances differ.",
+        "Compare equal and have equal hashes.",
+        "Compare equal but need not have equal hashes."
+      ],
+      "correct": 1,
+      "explanation": "Both round to 1.23 under Listing 15-4; equal values require equal hashes and must match in lookup. Listings 15-6/15-7 compare raw distances, so they give a different equality result. A raw-distance rule is possible if the domain explicitly chooses it.",
+      "p": 334
+    },
+    {
+      "prompt": "In the sample Price rule, the current amount is 1.00. Which offer is the minimum that CanBeExceededBy accepts?",
+      "options": [
+        "1.01",
+        "1.20",
+        "1.50"
+      ],
+      "correct": 1,
+      "explanation": "The 1.00–4.99 band adds 0.20 to the current amount. CanBeExceededBy accepts an offer equal to the resulting 1.20 threshold.",
+      "p": 332,
+      "dilemma": true
+    },
+    {
+      "prompt": "Two decimal arguments represent hours worked and contracted hours and are often swapped. Which choice best addresses the confusion?",
+      "options": [
+        "Consider distinct micro types for the two meanings.",
+        "Replace both with strings.",
+        "Use one global mutable decimal."
+      ],
+      "correct": 0,
+      "explanation": "Distinct types clarify roles and make an accidental argument swap harder, at the cost of extra types.",
+      "p": 347,
+      "dilemma": true
+    }
+  ],
+  "terms": [
+    {
+      "term": "Attribute-based equality",
+      "definition": "Equality determined by the relevant values within an object.",
+      "p": 334
+    },
+    {
+      "term": "Immutability",
+      "definition": "A value’s observable state does not change after construction.",
+      "p": 337
+    },
+    {
+      "term": "Micro type",
+      "definition": "A small type that gives a primitive or value a specific contextual meaning.",
+      "p": 347
+    }
+  ],
+  "decision": {
+    "steps": [
+      {
+        "prompt": "A measurement domain defines equality at two decimal places. Separately construct Meters at 1.231 m and 1.234 m, then try to find the second in a hash set containing the first. Predict equality under the rounded comparison in Listing 15-4 and the raw-attribute comparison in Listings 15-6/15-7. What should the refactor and lookup do under the stated domain rule? Contrast 1.231 m with 1.236 m, and say what you would confirm with the domain expert.",
+        "rubric": [
+          "Under the rounded rule, 1.231 and 1.234 both become 1.23 and compare equal; their hashes must match and lookup must find the value.",
+          "The raw comparison makes 1.231 and 1.234 unequal; preserve the rounded projection in both equality and hashing if that is the domain rule. Unequal values may still have hash collisions.",
+          "1.231 rounds to 1.23 and 1.236 to 1.24, so they are unequal under the rounded rule. Ask whether hundredths define equality or only display precision; raw equality is valid if explicitly chosen and consistently tested."
+        ]
+      }
+    ],
+    "pages": [
+      334,
+      335,
+      336
+    ]
+  }
+}

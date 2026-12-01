@@ -1,0 +1,203 @@
+{
+  "id": 24,
+  "subtitle": "Separate tasks from questions before scaling",
+  "problem": {
+    "text": "A customer aggregate shaped to fill a dashboard can grow into a large object whose reporting requirements obscure behavioral invariants.",
+    "p": 675
+  },
+  "solution": {
+    "text": "Model commands around business tasks and use a separate query model tailored to reports, even when both use the same database.",
+    "p": 676
+  },
+  "tradeoff": {
+    "text": "A separate asynchronous read store can scale and simplify queries but introduces projection work and a period when the view is stale.",
+    "p": 681
+  },
+  "sections": [
+    {
+      "title": "Commands reveal intent",
+      "text": "CustomerWantsToRedeemAGiftCertificate expresses a request in business language. Unlike a past-tense event, it asks the system to perform a task and may be rejected.",
+      "p": 673
+    },
+    {
+      "title": "Minimal CQRS",
+      "text": "The command handler coordinates a business change. A separate query can read the same database and return a DTO for its screen. Start with this split when the write rules and read shape differ. Add messaging or a second store when an observed requirement justifies it.",
+      "p": 676
+    },
+    {
+      "title": "Materialized read views",
+      "text": "A domain event can update a denormalized view, even in the same transaction and database. This trades extra update work for simpler, tailored reads.",
+      "p": 678
+    },
+    {
+      "title": "Scaling and freshness",
+      "text": "Moving view updates out of process allows independent scaling, but readers can briefly see old data. The acceptable freshness and feedback after a command are business and user-experience decisions.",
+      "p": 681
+    },
+    {
+      "title": "Across contexts",
+      "text": "A read model can combine reports exposed by other contexts, but it must respect their ownership and the fact that data arrives through integration mechanisms.",
+      "p": 682
+    },
+    {
+      "title": "Queue writes only when acceptance can precede completion",
+      "text": "A queued command can smooth load, but accepting it only confirms it is ready for processing. Validate enough at the boundary to reject malformed requests, and provide completion feedback when the worker has applied the business rule. If an immediate durable answer is required, keep that path synchronous.",
+      "p": 683
+    }
+  ],
+  "takeaways": [
+    {
+      "text": "Start with distinct task and query responsibilities. Add infrastructure only when measured requirements justify it.",
+      "p": 679
+    },
+    {
+      "text": "Ask users what freshness they need and how they should learn whether a submitted task succeeded.",
+      "p": 682
+    }
+  ],
+  "diagram": {
+    "title": "From task to read view",
+    "p": 673,
+    "nodes": [
+      {
+        "id": "command",
+        "label": "Command",
+        "detail": "An explicit command names the desired task.",
+        "p": 673
+      },
+      {
+        "id": "handler",
+        "label": "Handler",
+        "detail": "A command handler coordinates work and reports success or failure.",
+        "p": 675
+      },
+      {
+        "id": "domain",
+        "label": "Domain",
+        "detail": "The write model protects behavioral rules and invariants.",
+        "p": 676
+      },
+      {
+        "id": "view",
+        "label": "Read view",
+        "detail": "A query-oriented view may be updated from domain events.",
+        "p": 678
+      }
+    ],
+    "edges": [
+      {
+        "from": "command",
+        "to": "handler",
+        "label": "execute"
+      },
+      {
+        "from": "handler",
+        "to": "domain",
+        "label": "coordinate"
+      },
+      {
+        "from": "domain",
+        "to": "view",
+        "label": "project"
+      }
+    ]
+  },
+  "code": {
+    "title": "A command records a category change",
+    "origin": "Chapter 24, Listing 24-4, p. 676. Shortened adaptation of CreateOrUpdateCategoryHandler.Execute. The before panel is authored.",
+    "before": {
+      "label": "Original counterexample",
+      "code": "public CategoryDashboard SaveAndReport(Category category)\n{\n    repository.Update(category);\n    return BuildCategoryDashboard(category);\n}",
+      "p": 676
+    },
+    "after": {
+      "label": "Faithful shortened adaptation",
+      "code": "public ICommandResult Execute(CreateOrUpdateCategoryCommand command)\n{\n    var category = new Category {\n        CategoryId = command.CategoryId, Name = command.Name,\n        Description = command.Description };\n    if (category.CategoryId == 0) categoryRepository.Add(category);\n    else categoryRepository.Update(category);\n    unitOfWork.Commit();\n    return new CommandResult(true);\n}",
+      "p": 676
+    },
+    "annotations": [
+      {
+        "side": "before",
+        "line": 4,
+        "text": "This authored version makes updating a category depend on assembling its dashboard. A new dashboard field could force a change to the write model.",
+        "p": 676
+      },
+      {
+        "side": "after",
+        "line": 6,
+        "text": "The book example selects add or update based on CategoryId.",
+        "p": 676
+      },
+      {
+        "side": "after",
+        "line": 8,
+        "text": "The unit of work commits the change.",
+        "p": 676
+      },
+      {
+        "side": "after",
+        "line": 9,
+        "text": "The result acknowledges the command rather than serving a report.",
+        "p": 676
+      }
+    ]
+  },
+  "quiz": [
+    {
+      "prompt": "What is required by CQRS at its core?",
+      "options": [
+        "An event store and separate physical databases",
+        "Separate models for commands and queries",
+        "Every query to be eventually consistent"
+      ],
+      "correct": 1,
+      "explanation": "The chapter distinguishes the conceptual split from optional messaging, separate storage, and eventual consistency.",
+      "p": 679
+    },
+    {
+      "prompt": "Why should a dashboard not dictate aggregate boundaries?",
+      "options": [
+        "Aggregates should protect domain invariants and behavior",
+        "Dashboards can never contain customer data",
+        "Queries must always load every aggregate"
+      ],
+      "correct": 0,
+      "explanation": "The example warns that a UI-shaped customer aggregate grows large and mixes reporting needs with behavior.",
+      "p": 675
+    },
+    {
+      "prompt": "A read-heavy system needs independent query scaling and users tolerate a short delay. What is a plausible extension?",
+      "options": [
+        "Force every report through the write aggregate",
+        "Assume every view is instantly current",
+        "Maintain a separate read view asynchronously and communicate its freshness"
+      ],
+      "correct": 2,
+      "explanation": "An out-of-process read model can scale separately, but the business must accept and understand the lag.",
+      "p": 681,
+      "dilemma": true
+    }
+  ],
+  "terms": [
+    {
+      "term": "CQRS",
+      "definition": "Command Query Responsibility Segregation, the separation of the models used to change state and to answer questions about state.",
+      "p": 679
+    },
+    {
+      "term": "Command",
+      "definition": "A request to carry out a business task, named for its intent.",
+      "p": 673
+    },
+    {
+      "term": "Read model",
+      "definition": "A query-oriented representation tailored to a view or report.",
+      "p": 676
+    },
+    {
+      "term": "Materialized view",
+      "definition": "A stored, often denormalized representation maintained from changes for efficient queries.",
+      "p": 678
+    }
+  ]
+}

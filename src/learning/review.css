@@ -1,0 +1,82 @@
+.review-modes {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 20px;
+}
+.review-modes .secondary-btn {
+  min-height: 44px;
+}
+.review-modes [aria-pressed='true'] {
+  background: var(--tint);
+  border-color: var(--pine);
+  color: var(--pine);
+  font-weight: 700;
+}
+.review-deck {
+  margin-top: 18px;
+}
+.review-meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.review-meta span:first-child {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--pine);
+  font-weight: 700;
+}
+.review-feedback {
+  margin: 24px 0 18px;
+}
+.review-feedback p,
+.review-empty p {
+  margin: 0 0 10px;
+  color: var(--muted);
+}
+.review-grades {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 9px;
+}
+.review-grades button {
+  display: grid;
+  gap: 2px;
+  padding: 12px 8px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  color: var(--ink);
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.review-grades button:hover {
+  background: var(--tint);
+  border-color: var(--pine);
+}
+.review-grades button span {
+  color: var(--muted);
+  font-size: 12px;
+}
+.review-empty {
+  padding: 28px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+}
+.review-empty svg {
+  color: var(--pine);
+}
+.review-empty h2 {
+  margin: 8px 0;
+  font-size: clamp(28px, 4vw, 42px);
+}
+.review-empty p {
+  margin-bottom: 0;
+}

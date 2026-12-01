@@ -1,0 +1,199 @@
+{
+  "id": 6,
+  "subtitle": "Give conflicting meanings their own model boundaries",
+  "problem": {
+    "text": "A shared enterprise model can couple unrelated changes and merge concepts whose names match but whose meanings differ.",
+    "p": 74
+  },
+  "solution": {
+    "text": "Define bounded contexts around coherent language and business capabilities, with a distinct model inside each boundary.",
+    "p": 82
+  },
+  "tradeoff": {
+    "text": "Separate contexts reduce internal coupling but require explicit integration and coordination where a business process crosses boundaries.",
+    "p": 84
+  },
+  "sections": [
+    {
+      "title": "Same word, different model",
+      "text": "A product has different concerns in promotion, allocation, loyalty and shipping. One shared class attracts changes for all of them, while context-specific products include only the relevant attributes and behavior.",
+      "p": 78
+    },
+    {
+      "title": "Use language and capabilities as clues",
+      "text": "Terminology changes and business capabilities can signal boundaries. A sales ticket and a customer-service ticket may mean different things. Boundaries are hypotheses that can be adjusted as the team learns.",
+      "p": 82
+    },
+    {
+      "title": "Make the boundary operational",
+      "text": "Each context can contain its own presentation, domain logic and persistence. A composite interface can bring results together without forcing every context to share one implementation pattern.",
+      "p": 86
+    },
+    {
+      "title": "Teams and relationships",
+      "text": "Small focused teams can own contexts, but contexts do not all operate alone. Record their relationships and coordinate integration without assuming all models should collapse into a single enterprise model.",
+      "p": 84
+    }
+  ],
+  "takeaways": [
+    {
+      "text": "When the same noun has competing definitions, ask each group for its decisions and rules before drawing a boundary.",
+      "p": 82
+    },
+    {
+      "text": "Document the boundary and each cross-context interaction, then revisit it as domain knowledge grows.",
+      "p": 84
+    }
+  ],
+  "diagram": {
+    "title": "Product in two contexts",
+    "p": 87,
+    "nodes": [
+      {
+        "id": "loyalty",
+        "label": "Loyalty",
+        "detail": "The loyalty product is concerned with points earned.",
+        "p": 87
+      },
+      {
+        "id": "promotion",
+        "label": "Promotion",
+        "detail": "The promotion product is concerned with including a product in offers.",
+        "p": 87
+      },
+      {
+        "id": "integration",
+        "label": "Integration",
+        "detail": "Contexts still need explicit connections where processes cross boundaries.",
+        "p": 84
+      },
+      {
+        "id": "ui",
+        "label": "Interface",
+        "detail": "A composite interface can present information from multiple contexts.",
+        "p": 88
+      }
+    ],
+    "edges": [
+      {
+        "from": "loyalty",
+        "to": "integration",
+        "label": "exchanges"
+      },
+      {
+        "from": "promotion",
+        "to": "integration",
+        "label": "exchanges"
+      },
+      {
+        "from": "integration",
+        "to": "ui",
+        "label": "composes"
+      }
+    ]
+  },
+  "code": {
+    "title": "Separate product meanings",
+    "origin": "Original counterexample followed by a short C# adaptation of Chapter 6, Figure 6-11, p. 87. Method signatures are simplified from the figure's illustrative pseudo-code.",
+    "before": {
+      "label": "Original counterexample · shared product",
+      "p": 78,
+      "code": "public class Product\n{\n    public Points Earns() => CalculatePoints();\n    public void IncludeIn(Offer offer) => AddOffer(offer);\n}"
+    },
+    "after": {
+      "label": "C# sketch adapted from the book figure",
+      "p": 87,
+      "code": "namespace Loyalty\n{\n    public class Product\n    {\n        public Points Earns() { /* omitted */ }\n    }\n}\n\nnamespace Promotion\n{\n    public class Product\n    {\n        public void IncludeIn(Offer offer) { /* omitted */ }\n    }\n}"
+    },
+    "annotations": [
+      {
+        "side": "before",
+        "line": 3,
+        "text": "Loyalty points and promotion offers can change independently. An edit for either reason now touches the same Product.",
+        "p": 78
+      },
+      {
+        "side": "after",
+        "line": 5,
+        "text": "The Loyalty product owns the points operation and can change along with loyalty policy.",
+        "p": 87
+      },
+      {
+        "side": "after",
+        "line": 13,
+        "text": "The Promotion product owns inclusion in an offer. The namespace expresses code ownership, and the context also has its own presentation and persistence in the figure.",
+        "p": 87
+      }
+    ]
+  },
+  "quiz": [
+    {
+      "prompt": "Why can a single shared Product class be troublesome?",
+      "options": [
+        "It must use C#",
+        "Different contexts change it for different reasons",
+        "Every product must have identical rules"
+      ],
+      "correct": 1,
+      "explanation": "The chapter shows promotion, loyalty, allocation and shipping coupling through a shared Product.",
+      "p": 78
+    },
+    {
+      "prompt": "What can indicate a possible context boundary?",
+      "options": [
+        "Only a database table",
+        "A fixed rule that all teams must share one vocabulary",
+        "A change in terminology or business capability"
+      ],
+      "correct": 2,
+      "explanation": "Linguistic boundaries and business capabilities are guides. They can be revised as understanding improves.",
+      "p": 82
+    },
+    {
+      "prompt": "Two contexts need a single user screen. What is a reasonable design?",
+      "options": [
+        "Compose a screen from separate context results",
+        "Put Promotion’s display fields on the Loyalty product record",
+        "Let a shared screen model own validation for both contexts"
+      ],
+      "correct": 0,
+      "explanation": "The screen composes read results from both contexts. When a user adjusts points, it invokes a Loyalty operation. Loyalty validates and persists the adjustment.",
+      "p": 88,
+      "dilemma": true
+    }
+  ],
+  "terms": [
+    {
+      "term": "Bounded context",
+      "definition": "The explicit boundary within which a particular model and language apply.",
+      "p": 80
+    },
+    {
+      "term": "Linguistic boundary",
+      "definition": "A boundary beyond which a word or concept can carry a different meaning.",
+      "p": 82
+    },
+    {
+      "term": "Business capability",
+      "definition": "A coherent business function that can suggest a context boundary.",
+      "p": 83
+    }
+  ],
+  "decision": {
+    "steps": [
+      {
+        "prompt": "A composite screen displays Loyalty and Promotion results and now accepts a points adjustment. Which context should validate the adjustment, what operation would the screen invoke, and what should remain separate?",
+        "rubric": [
+          "Invoke a Loyalty-owned adjustment operation and let Loyalty validate its own authorization and points policy; ask its expert who may adjust and when.",
+          "Keep Promotion’s model separate; do not directly update shared Product state or Loyalty persistence.",
+          "Synchronous or asynchronous interaction can be acceptable with a reason and a way to return or communicate the result."
+        ]
+      }
+    ],
+    "pages": [
+      85,
+      87,
+      88
+    ]
+  }
+}

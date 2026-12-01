@@ -1,0 +1,214 @@
+{
+  "id": 2,
+  "subtitle": "Choose discovery work that exposes a business rule",
+  "problem": {
+    "text": "Requirements alone can omit the domain insight needed to build a useful model, especially when experts and developers do not share an understanding.",
+    "p": 16
+  },
+  "solution": {
+    "text": "Explore concrete scenarios with knowledgeable people, then test emerging language and models through examples and prototypes.",
+    "p": 16
+  },
+  "tradeoff": {
+    "text": "Discovery and throwaway prototypes take time, but prematurely committing to the first model risks embedding a misunderstanding.",
+    "p": 24
+  },
+  "sections": [
+    {
+      "title": "Knowledge crunching is continuous",
+      "text": "Start with behaviors and walk through scenarios with stakeholders and experts. Each iteration can reveal a simpler concept. Evolve the model and shared language together as the team learns.",
+      "p": 16
+    },
+    {
+      "title": "Find the people with the answers",
+      "text": "A domain expert is identified by deep knowledge of policies, workflows and exceptions, not a job title. A stakeholder can describe a desired result, while the person performing the work may explain how a rule actually operates.",
+      "p": 18
+    },
+    {
+      "title": "Use examples to make uncertainty visible",
+      "text": "The book compares $61 and $59 baskets at a $60 threshold. For the $59 basket, it invites the shopper to spend one more dollar. A third test at exactly $60 would check the boundary.",
+      "p": 23,
+      "related": {
+        "chapter": 2,
+        "tab": "quiz"
+      }
+    },
+    {
+      "title": "Explore before committing",
+      "text": "Use paper-based processes to discover existing language and build small disposable models around rules. Event Storming starts with meaningful events and works back to their triggers. Impact mapping links work to business outcomes.",
+      "p": 25
+    }
+  ],
+  "takeaways": [
+    {
+      "text": "Ask an expert for an example on each side of a threshold and a case exactly on it.",
+      "p": 23
+    },
+    {
+      "text": "Treat an early prototype as a question to investigate, not a design that must survive.",
+      "p": 24
+    }
+  ],
+  "diagram": {
+    "title": "A learning loop",
+    "p": 16,
+    "nodes": [
+      {
+        "id": "expert",
+        "label": "Expert",
+        "detail": "A domain expert understands policies and workflow in detail.",
+        "p": 18
+      },
+      {
+        "id": "scenario",
+        "label": "Scenario",
+        "detail": "Concrete behavior stimulates questions and shared insight.",
+        "p": 16
+      },
+      {
+        "id": "model",
+        "label": "Model",
+        "detail": "The model is simplified and revised as understanding grows.",
+        "p": 18
+      },
+      {
+        "id": "language",
+        "label": "Language",
+        "detail": "Shared terms connect the conceptual model to code.",
+        "p": 17
+      }
+    ],
+    "edges": [
+      {
+        "to": "scenario",
+        "label": "explains",
+        "from": "expert"
+      },
+      {
+        "to": "model",
+        "label": "tests",
+        "from": "scenario"
+      },
+      {
+        "to": "language",
+        "label": "refines",
+        "from": "model"
+      },
+      {
+        "to": "expert",
+        "label": "checks",
+        "from": "language"
+      }
+    ]
+  },
+  "code": {
+    "title": "Turn a vague rule into a question",
+    "origin": "Chapter 5, Listing 5-5, p. 69, provides the ShoppingBasket.Add excerpt. Chapter 2, p. 23 supplies the scenario method. The before panel is authored.",
+    "before": {
+      "label": "Original counterexample · silent duplicate",
+      "p": 69,
+      "code": "public void Add(BasketItem item)\n{\n    if (!this.Items.Contains(item))\n        this.Items.Add(item);\n}"
+    },
+    "after": {
+      "label": "Book excerpt · duplicate item",
+      "p": 69,
+      "code": "public void Add(BasketItem item)\n{\n    if (this.Items.Contains(item))\n        throw new DuplicateItemSelected();\n    else\n        this.Items.Add(item);\n}"
+    },
+    "annotations": [
+      {
+        "side": "after",
+        "line": 3,
+        "text": "Contains makes the identity of a duplicate worth asking about. Give the expert two similar items and ask whether both may be added.",
+        "p": 69
+      },
+      {
+        "side": "after",
+        "line": 4,
+        "text": "The listed behavior rejects a duplicate. A scenario can make that outcome explicit.",
+        "p": 69
+      },
+      {
+        "side": "before",
+        "line": 3,
+        "text": "The invented variant silently ignores a duplicate. Use an example that distinguishes this outcome from rejection.",
+        "p": 23
+      }
+    ]
+  },
+  "quiz": [
+    {
+      "prompt": "A basket is $50, free delivery starts at $60, and an $11 item is added. What did the book's scenario expect?",
+      "options": [
+        "An upsell message",
+        "Free delivery",
+        "A rejected basket"
+      ],
+      "correct": 1,
+      "explanation": "The resulting $61 exceeds the $60 threshold, so the example expects an offer of free delivery.",
+      "p": 23
+    },
+    {
+      "prompt": "Who should be treated as a domain expert?",
+      "options": [
+        "Whoever holds the most senior technical title",
+        "Only the stakeholder who funds the project",
+        "A person with deep knowledge of the relevant policies and workflow"
+      ],
+      "correct": 2,
+      "explanation": "Expertise follows knowledge of the domain, not a particular title. Users and other practitioners can supply it.",
+      "p": 18
+    },
+    {
+      "prompt": "Which next step best resolves the delivery policy in the discount case?",
+      "options": [
+        "Ask which goods total determines delivery eligibility",
+        "Assume the total before discount determines eligibility",
+        "Assume the total after discount determines eligibility"
+      ],
+      "correct": 0,
+      "explanation": "The before- and after-discount totals differ in the first case; ask the policy expert which amount controls eligibility.",
+      "p": 23,
+      "dilemma": true
+    }
+  ],
+  "terms": [
+    {
+      "term": "Knowledge crunching",
+      "definition": "Collaborative exploration of scenarios and models to build shared domain understanding.",
+      "p": 16
+    },
+    {
+      "term": "Domain expert",
+      "definition": "A person with deep practical understanding of a domain's policies and workflows.",
+      "p": 18
+    },
+    {
+      "term": "Event Storming",
+      "definition": "A collaborative workshop that explores meaningful domain events and their triggers.",
+      "p": 25
+    }
+  ],
+  "decision": {
+    "steps": [
+      {
+        "prompt": "Free delivery starts at $60. The goods cost $61 and a $2 discount applies. Can customer service promise free delivery? Explain your reasoning.",
+        "rubric": [
+          "Identify the unresolved policy: whether eligibility uses the goods total before or after the discount; ask the delivery-policy expert.",
+          "A pre-discount basis gives $61 and qualifies; a post-discount basis gives $59 and does not. Either confirmed policy is valid.",
+          "Do not make an unconditional promise until the applicable policy is confirmed."
+        ]
+      },
+      {
+        "prompt": "Now change only the discount to $0.50. Can customer service promise free delivery? Explain your reasoning.",
+        "rubric": [
+          "Calculate $61 before the discount and $60.50 after it.",
+          "Both totals meet the $60 threshold, so either of those two policies qualifies this basket, even though the policy basis remains unresolved."
+        ]
+      }
+    ],
+    "pages": [
+      18,
+      23
+    ]
+  }
+}

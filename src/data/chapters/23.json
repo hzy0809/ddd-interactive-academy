@@ -1,0 +1,216 @@
+{
+  "id": 23,
+  "subtitle": "Choose where a composite interface is assembled",
+  "problem": {
+    "text": "A single user journey needs information owned by several bounded contexts without silently making one context own all their models.",
+    "p": 646
+  },
+  "solution": {
+    "text": "Choose who owns each presentation fragment and compose HTML or data on the server or client according to the deployment and user experience.",
+    "p": 667
+  },
+  "tradeoff": {
+    "text": "HTML composition distributes presentation ownership. Data aggregation centralizes presentation but removes that control from individual contexts.",
+    "p": 667
+  },
+  "sections": [
+    {
+      "title": "Composition and team ownership",
+      "text": "The location of a UI and the team responsible for it affect both team coordination and technical dependencies. A shared page needs explicit ownership of its pieces.",
+      "p": 667
+    },
+    {
+      "title": "Server-side basket",
+      "text": "The nondistributed basket template calls RenderAction for Catalog’s ItemInBasket, Pricing’s Price, and Shipping’s DeliveryOptions. Each action returns its own HTML fragment. The hard-coded product IDs are only an illustrative shortcut.",
+      "p": 653
+    },
+    {
+      "title": "Client-side holiday search",
+      "text": "The holiday search page provides placeholders and JavaScript requests JSON for holidays, promotions, and recommendations. The browser constructs the markup. The sample hosts those HTTP endpoints in the same web application; a deployed design may run each context in its own process.",
+      "p": 661
+    },
+    {
+      "title": "Choose between HTML and data",
+      "text": "HTML lets each context control its page fragment, which is useful when teams own distinct interactions. If a consistent layout and browser behavior matters more, the page can take JSON or XML and own how those fields become markup.",
+      "p": 649
+    },
+    {
+      "title": "Choose where to assemble it",
+      "text": "Browser requests avoid a separate server aggregation component and add JavaScript coordination. If a failed promotions request can leave holiday search usable, keep the other results visible. Server composition can centralize orchestration when the page needs a complete response.",
+      "p": 649
+    }
+  ],
+  "takeaways": [
+    {
+      "text": "Draw ownership of each page fragment alongside ownership of the APIs that supply it.",
+      "p": 653
+    },
+    {
+      "text": "Compare where rendering happens and what happens when a source is slow before selecting a composition approach.",
+      "p": 667
+    }
+  ],
+  "diagram": {
+    "title": "Basket fragment ownership",
+    "p": 653,
+    "nodes": [
+      {
+        "id": "page",
+        "label": "Basket",
+        "detail": "The composite basket template requests fragments for each item and for delivery.",
+        "p": 653
+      },
+      {
+        "id": "catalog",
+        "label": "Catalog",
+        "detail": "ItemInBasket looks up the product and supplies a partial view.",
+        "p": 654
+      },
+      {
+        "id": "pricing",
+        "label": "Pricing",
+        "detail": "Price produces the price fragment for a product.",
+        "p": 655
+      },
+      {
+        "id": "shipping",
+        "label": "Shipping",
+        "detail": "DeliveryOptions contributes the delivery fragment.",
+        "p": 653
+      }
+    ],
+    "edges": [
+      {
+        "from": "page",
+        "to": "catalog",
+        "label": "render"
+      },
+      {
+        "from": "page",
+        "to": "pricing",
+        "label": "render"
+      },
+      {
+        "from": "page",
+        "to": "shipping",
+        "label": "render"
+      }
+    ]
+  },
+  "code": {
+    "title": "Let Pricing supply its own basket fragment",
+    "origin": "Chapter 23, Listing 23-5, pp. 655–656. Shortened C# adaptation of PricingBoundedContextController.Price. The before panel is authored.",
+    "before": {
+      "label": "Original counterexample",
+      "code": "public ActionResult Index(string productId)\n{\n    var basketPage = SharedDatabase.LoadWithPrices(productId);\n    return View(basketPage);\n}",
+      "p": 653
+    },
+    "after": {
+      "label": "Shortened C# adaptation",
+      "code": "[ChildActionOnly]\npublic PartialViewResult Price(string productId)\n{\n    var price = PricingBoundedContext.PriceFinder.PriceFor(productId);\n    return PartialView(price);\n}",
+      "p": 656
+    },
+    "annotations": [
+      {
+        "side": "before",
+        "line": 3,
+        "text": "A page loader reaches into shared data to assemble pricing, putting presentation and data access for a second context in this endpoint.",
+        "p": 653
+      },
+      {
+        "side": "after",
+        "line": 1,
+        "text": "ChildActionOnly scopes the action to use as part of another view in the sample MVC application.",
+        "p": 655
+      },
+      {
+        "side": "after",
+        "line": 4,
+        "text": "Pricing’s own query supplies the price from the product ID. The containing page has no pricing rules or lookup details.",
+        "p": 656
+      },
+      {
+        "side": "after",
+        "line": 5,
+        "text": "Pricing returns an HTML fragment. This gives the context control of its presentation in the containing page.",
+        "p": 656
+      }
+    ]
+  },
+  "quiz": [
+    {
+      "prompt": "What does the basket template compose?",
+      "options": [
+        "HTML fragments returned by context actions",
+        "Only JSON from three remote browsers",
+        "A single shared domain aggregate"
+      ],
+      "correct": 0,
+      "explanation": "The template invokes ItemInBasket, Price, and DeliveryOptions through RenderAction and incorporates their HTML.",
+      "p": 653
+    },
+    {
+      "prompt": "Who builds markup in the holiday search example?",
+      "options": [
+        "Each API returns a finished HTML fragment",
+        "The browser application builds markup from asynchronously fetched data",
+        "The database produces a complete page"
+      ],
+      "correct": 1,
+      "explanation": "The page has placeholders and JavaScript appends presentation based on each bounded context’s JSON.",
+      "p": 661
+    },
+    {
+      "prompt": "What does the holiday sample’s use of several HTTP endpoints establish?",
+      "options": [
+        "Each context is independently deployed.",
+        "Each endpoint has an isolated database.",
+        "The browser can compose data from endpoints."
+      ],
+      "correct": 2,
+      "explanation": "The sample composes HTTP data in the browser but hosts its endpoints in one web application; separate deployment is a different design choice.",
+      "p": 663,
+      "dilemma": true
+    }
+  ],
+  "terms": [
+    {
+      "term": "UI composition",
+      "definition": "Assembly of a user interface from contributions owned by different contexts.",
+      "p": 653
+    },
+    {
+      "term": "Partial view",
+      "definition": "A rendered fragment supplied to a containing page rather than a whole page.",
+      "p": 654
+    },
+    {
+      "term": "Client-side aggregation",
+      "definition": "The browser fetches data from multiple sources and assembles the presentation.",
+      "p": 661
+    }
+  ],
+  "decision": {
+    "steps": [
+      {
+        "prompt": "A basket is assembled on the server. Pricing owns the price calculation, but the checkout team must now control every price’s markup. Choose what crosses the boundary and who renders it; explain the trade-off and what the book’s sample establishes about deployment.",
+        "rubric": [
+          "Keep the calculation with Pricing; checkout can request a price representation and render it in its own template.",
+          "Accept a jointly owned HTML contract if it guarantees checkout’s required markup; identify change ownership and coordination costs.",
+          "Distinguish data versus markup and server assembly; the book’s sample hosts its holiday HTTP endpoints in one web application, so independent deployment is not established."
+        ]
+      }
+    ],
+    "pages": [
+      649,
+      650,
+      651,
+      653,
+      655,
+      656,
+      661,
+      663,
+      667
+    ]
+  }
+}

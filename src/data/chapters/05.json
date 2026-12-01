@@ -1,0 +1,213 @@
+{
+  "id": 5,
+  "subtitle": "Match the implementation pattern to domain complexity",
+  "problem": {
+    "text": "One model implementation style across every part of an application can add needless complexity or allow growing business rules to become tangled.",
+    "p": 61
+  },
+  "solution": {
+    "text": "Choose a domain model for intricate, changing behavior and consider simpler patterns for simpler contexts.",
+    "p": 64
+  },
+  "tradeoff": {
+    "text": "Transaction scripts are straightforward to begin with, but repeated workflow and overlapping logic become harder to manage as complexity grows.",
+    "p": 67
+  },
+  "sections": [
+    {
+      "title": "Keep the domain visible",
+      "text": "The domain layer contains business concepts and rules while separating them from transaction and persistence concerns. Different bounded contexts can use different implementation patterns.",
+      "p": 60
+    },
+    {
+      "title": "Domain model and transaction script",
+      "text": "The Auction model delegates bid calculation to WinningBid. A transaction script instead gathers a use case in one procedure. This makes a simple flow easy to follow, while growing, overlapping flows can duplicate rules.",
+      "p": 66,
+      "related": {
+        "chapter": 3,
+        "tab": "lesson"
+      }
+    },
+    {
+      "title": "Table module and Active Record",
+      "text": "A table module groups logic that operates on tabular data. Active Record gives a row-like object methods for its own persistence. If a maintenance screen mostly manages records with little business behavior, that convenience may be enough.",
+      "p": 67
+    },
+    {
+      "title": "Anemic model",
+      "text": "An anemic object model exposes data and leaves business operations to other code, so callers can bypass or duplicate rules in an object-oriented design. It can suffice for little logic or be a first step toward a richer model. Functional composition has its own way to express behavior.",
+      "p": 68
+    },
+    {
+      "title": "Functional models",
+      "text": "The chapter contrasts a mutable ShoppingBasket with an immutable representation and functions that return an updated value. Behavior can remain meaningful in a functional style even when data structures do not own methods.",
+      "p": 70
+    }
+  ],
+  "takeaways": [
+    {
+      "text": "List the rules and rate their change pressure before selecting an implementation pattern.",
+      "p": 64
+    },
+    {
+      "text": "Watch transaction scripts for repeated policies and overlapping workflows as the domain grows.",
+      "p": 67
+    }
+  ],
+  "diagram": {
+    "title": "Choose by pressure on rules",
+    "p": 64,
+    "nodes": [
+      {
+        "id": "rules",
+        "label": "Rules",
+        "detail": "The complexity and expected change of domain logic influence the choice.",
+        "p": 64
+      },
+      {
+        "id": "script",
+        "label": "Script",
+        "detail": "A transaction script organizes one use case in a procedure.",
+        "p": 66
+      },
+      {
+        "id": "model",
+        "label": "Model",
+        "detail": "A rich domain model delegates behavior among domain objects.",
+        "p": 64
+      },
+      {
+        "id": "functional",
+        "label": "Functions",
+        "detail": "Functional approaches can express behavior over immutable values.",
+        "p": 70
+      }
+    ],
+    "edges": [
+      {
+        "from": "rules",
+        "to": "script",
+        "label": "simple flow"
+      },
+      {
+        "from": "rules",
+        "to": "model",
+        "label": "rich behavior"
+      },
+      {
+        "from": "rules",
+        "to": "functional",
+        "label": "immutable style"
+      }
+    ]
+  },
+  "code": {
+    "title": "Locate the bid decision",
+    "origin": "Original counterexample followed by Chapter 5, Listing 5-1, p. 64, a shortened Auction.PlaceBidFor excerpt.",
+    "before": {
+      "label": "Original counterexample · external decision",
+      "p": 64,
+      "code": "if (auction.Status == 1)\n    auction.Price = bid.MaximumBid;"
+    },
+    "after": {
+      "label": "Shortened C# adaptation",
+      "p": 64,
+      "code": "if (BidderIsIncreasingMaximumBid(bid))\n    WinningBid = WinningBid.RaiseMaximumBidTo(bid.MaximumBid);\nelse if (WinningBid.CanBeExceededBy(bid.MaximumBid))\n    Place(WinningBid.DetermineWinningBidIncrement(bid));"
+    },
+    "annotations": [
+      {
+        "side": "before",
+        "line": 2,
+        "text": "The invented client assigns a price directly and hides the bid increment policy. The Before panel omits the increment rule. Compare Listing 5-2’s CanMeetOrExceedBidIncrement branch (p. 66) with the After delegation. If two workflows share the rule, where would you change and test it?",
+        "p": 66
+      },
+      {
+        "side": "after",
+        "line": 2,
+        "text": "WinningBid owns the operation for raising the maximum.",
+        "p": 64
+      },
+      {
+        "side": "after",
+        "line": 4,
+        "text": "The auction delegates the increment calculation to the winning bid.",
+        "p": 64
+      }
+    ]
+  },
+  "quiz": [
+    {
+      "prompt": "Which implementation is often a good fit for rich, changing business logic?",
+      "options": [
+        "A domain model with collaborating behavior",
+        "A table name with no rules",
+        "A single universal implementation style for all contexts"
+      ],
+      "correct": 0,
+      "explanation": "The chapter recommends a domain model where business logic is complex, important or likely to change.",
+      "p": 64
+    },
+    {
+      "prompt": "What risk grows with transaction scripts as workflows multiply?",
+      "options": [
+        "Every method becomes automatically immutable",
+        "Repeated and overlapping workflow becomes difficult to manage",
+        "No one can understand a single use case"
+      ],
+      "correct": 1,
+      "explanation": "Scripts begin simply, but overlapping flows and duplicated workflow can make a growing codebase unwieldy.",
+      "p": 67
+    },
+    {
+      "prompt": "Both workflows must obey the same confirmed bid-increment rule. Where should the rule be changed and tested?",
+      "options": [
+        "In each workflow separately, with separate rule copies",
+        "In the data store only, outside the workflows",
+        "In one shared policy exercised through both workflows"
+      ],
+      "correct": 2,
+      "explanation": "One tested policy can be a shared subprocedure or domain operation. Both workflows should exercise it; confirm shared exceptions with an expert.",
+      "p": 67,
+      "dilemma": true
+    }
+  ],
+  "terms": [
+    {
+      "term": "Transaction script",
+      "definition": "A pattern that organizes a business use case as a procedure.",
+      "p": 66
+    },
+    {
+      "term": "Domain model pattern",
+      "definition": "Collaborating objects that express domain behavior and relationships.",
+      "p": 64
+    },
+    {
+      "term": "Anemic domain model",
+      "definition": "A model whose objects hold data while behavior is placed elsewhere.",
+      "p": 68
+    },
+    {
+      "term": "Active Record",
+      "definition": "A pattern combining object data with persistence operations.",
+      "p": 67
+    }
+  ],
+  "decision": {
+    "steps": [
+      {
+        "prompt": "Two bidding workflows must follow the same bid-increment policy. Compare the valid branch in Listing 5-2 with the WinningBid delegation shown here. Where would you change and test that policy for both workflows, and what would you confirm with an expert?",
+        "rubric": [
+          "Identify one shared policy owner or operation, separate from the workflows’ orchestration; a shared subprocedure or cohesive domain operation/function can be appropriate.",
+          "Test both workflows against the same valid and invalid increment cases, including an agreed boundary.",
+          "Ask whether both entry points really use the same increment and exceptions before consolidating them."
+        ]
+      }
+    ],
+    "pages": [
+      64,
+      66,
+      67
+    ]
+  }
+}
